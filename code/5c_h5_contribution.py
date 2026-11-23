@@ -54,10 +54,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from core import ALL_HIERARCHIES, load_rows, normalize_country   # noqa: E402
-from check_coverage_database import country_key                   # noqa: E402
+from check_coverage_database import country_key, latest_final_csv # noqa: E402
 
 # ============================================================================ settings
-FINAL_CSV = ROOT / "output" / "final" / "final_all_batches_with_gapfill_20261028.csv"
+FINAL_CSV = latest_final_csv()               # newest final CSV in output/final (or set a fixed path to pin a version)
 CODES_XLSX = ROOT / "raw" / "country_codes_dummy" / "Country Codes.xlsx"     # sheet name_to_code
 DUMMY_XLSX = ROOT / "raw" / "country_codes_dummy" / "Dummy_20260115.xlsx"     # column income = AE / EM / LIC
 

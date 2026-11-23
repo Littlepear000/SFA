@@ -2,6 +2,10 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.8.0 — 2026-11-21
+
+- **Added**: **Gap Fill → *Export as HTML***: the gap map as one self-contained HTML file to share (opens in any browser, offline too). It has the counts, the country × year map with the same sort / filter / search and a tooltip per cell (result, source report, last failure, candidate reports), and a list of every country-year still missing, filterable and downloadable as CSV.
+
 ## 0.7.3 — 2026-11-20
 
 - **Fixed**: On Windows, a job could stop with `PermissionError` ("Access is denied" / "used by another process") when it replaced one of its JSON files (progress, gap fill checkpoint, a report's answers) at the moment another program had it open: OneDrive syncing it, or the app reading the progress. Every such write now tries again for up to about 20 seconds; the progress file (`status.json`) never stops a job. Gap Fill's per-report answers are now written through a temporary file too. A job's progress is written at most once a second (Gap Fill logged dozens of lines a second, each one rewriting the progress file).

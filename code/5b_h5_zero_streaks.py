@@ -3,7 +3,7 @@
     Run by hand | no API, no network | same panel and country classification as 5a_h5_by_income_group.py
 
 What it does
-    1. Takes the 5a country-year panel (one value per country and year; Round 1 > 2 > 3 > Gap fill) and the
+    1. Takes the 5a country-year panel (one value per country and year; Round 3 > 1 > 2 > Gap fill) and the
        5a classification (name -> IFS code -> Dummy file: income group, region and the other dummies).
     2. For every country, finds its runs of consecutive years in which the reported value is 0
        (|value| <= ZERO_TOL). By default a year with no reported value BREAKS the run; set
@@ -138,7 +138,7 @@ def main(min_run: int = MIN_RUN_YEARS) -> None:
         f"5b -- countries reporting h{HIERARCHY_ID} = 0 for at least {min_run} consecutive years",
         f"Run: {datetime.now():%Y-%m-%d %H:%M}",
         f"Final CSV: {a5.FINAL_CSV}; years searched {YEARS[0]}-{YEARS[1]}; same country-year panel as 5a "
-        "(effective year; Round 1 > Round 2 > Round 3 > Gap fill).",
+        "(effective year; Round 3 > Round 1 > Round 2 > Gap fill).",
         f"Zero = |value| <= {ZERO_TOL}. Missing years {'are skipped (a run continues across them)' if ALLOW_MISSING_YEARS else 'break a run'}; "
         "run length = number of years actually reported as 0.",
         f"Sorted by {SORT_BY} with {GROUP_COL} in the order {GROUP_ORDER}.",

@@ -22,7 +22,7 @@ Part 2 -- "By year" sheet: per year, the number of panel countries, and how many
 
 Part 3 -- "Sources" sheet: the same rows as Coverage; for every indicator column, where the value came
     from: Round 1, Round 2, Round 3 or Gap fill (empty = no value). When rows from more than one round give
-    a value for the same country and year, one is picked in the order Round 1, Round 2, Round 3, Gap fill
+    a value for the same country and year, one is picked in the order Round 3, Round 1, Round 2, Gap fill
     (the same rule as the archived gapfill_panel_source_breakdown.py).
 
 Part 4 -- "Report years" sheet: every (country, publication year) with at least one staff report, for
@@ -78,8 +78,25 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from core import ALL_HIERARCHIES, load_rows, normalize_country  # noqa: E402
 
+# ---------------------------------------------------------------- newest final CSV
+FINAL_DIR = ROOT / "output" / "final"
+# final CSVs carry their date in the name: panel_gapfill_20261120_1203.csv, final_all_batches_with_gapfill_20261028.csv
+_FINAL_NAME = re.compile(r"^(?:panel_gapfill|final_all_batches_with_gapfill)_(\d{8})(?:_(\d{4}))?\.csv$")
+
+
+def latest_final_csv(folder: Path = FINAL_DIR) -> Path:
+    """The newest final CSV in output/final, by the date (and time) in its name; same date -> newest file.
+    Used as the default by this script and by the 5x analysis scripts, so a new upload is picked up
+    without editing any code. To pin an older version, set FINAL_CSV to its path instead."""
+    found = [(m.group(1), m.group(2) or "0000", p.stat().st_mtime, p)
+             for p in Path(folder).glob("*.csv") if (m := _FINAL_NAME.match(p.name))]
+    if not found:
+        raise FileNotFoundError(f"no final CSV (panel_gapfill_YYYYMMDD[_HHMM].csv) in {folder}")
+    return max(found)[3]
+
+
 # ---------------------------------------------------------------- settings
-FINAL_CSV = ROOT / "output" / "final" / "final_all_batches_with_gapfill_20261028.csv"
+FINAL_CSV = latest_final_csv()            # newest file in output/final; or a fixed path, e.g. FINAL_DIR / "panel_gapfill_20261120_1203.csv"
 PDF_ROOT = ROOT / "staff_reports" / "pdf staff reports"   # holds one sub-folder per batch
 BATCHES = ["1996-2000", "2001-2005", "2006-2010", "2011-2015", "2016-2020", "2021-2026"]  # batch folders read, all together
 YEARS = (2001, 2025)                      # panel years, one row per country per year
@@ -97,6 +114,9 @@ EXTRA_ALIASES = {
     "federal republic of yugoslavia": "serbia and montenegro",
     "hong kong special administrative region": "hong kong sar, china",   # file names without the China prefix
     "macao special administrative region": "macao sar, china",
+    "bosnia & herzegovina": "bosnia and herzegovina",                    # "&" spelling (20261120 panel)
+    "democratic republic of são tomé and princípe": "são tomé and príncipe",  # accent on the wrong i
+    "yugoslav republic of macedonia": "north macedonia",                 # without "Former"
 }
 # File-name prefixes that are not one country (matched case-insensitively)
 NOT_A_COUNTRY = re.compile(
@@ -179,7 +199,8 @@ def dsa_country_years(final: pd.DataFrame) -> set:
 
 
 # Where a value came from, best first: a country-year with values from more than one round keeps the first
-SOURCE_ORDER = [("round1", "Round 1"), ("round2", "Round 2"), ("round3", "Round 3"), ("gapfill", "Gap fill")]
+# Round 3 (human review) first: a reviewed value beats a machine-matched one for the same country-year
+SOURCE_ORDER = [("round3", "Round 3"), ("round1", "Round 1"), ("round2", "Round 2"), ("gapfill", "Gap fill")]
 
 
 def value_sources(values: pd.DataFrame) -> dict:

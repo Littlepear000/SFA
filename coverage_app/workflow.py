@@ -1552,7 +1552,7 @@ def gap_status(stamp: str) -> dict:
                     grid[ci[c]][yi[y]] = code
                     detail[f"{ci[c]}|{yi[y]}"] = {k: clean(row.get(k)) for k in
                                                    ("final_status", "source_report", "source_offset_years", "n_attempts",
-                                                    "last_failure_status", "last_failure_detail", "warnings")}
+                                                    "last_failure_status", "last_failure_detail", "warnings", "candidate_reports")}
         counts: dict = {}
         for row in grid:
             for ch in row:

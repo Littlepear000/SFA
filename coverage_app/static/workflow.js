@@ -1000,6 +1000,7 @@
           <label class="small-txt">Sort <select id="gm-sort"><option value="gaps">Most gaps first</option><option value="name">A–Z</option></select></label>
           <label class="check small-txt"><input type="checkbox" id="gm-only" ${G.onlyGaps ? "checked" : ""}> Only countries with gaps</label>
           <input type="search" id="gm-q" placeholder="Country" value="${esc(G.q)}" style="width:10rem">
+          <a class="btn small" href="/api/wf/gap/${encodeURIComponent(d.stamp)}/export" title="One HTML file with this map and the list of years still missing, to share">⤓ Export as HTML</a>
         </div>
       </div>
       <div class="gap-map" id="gap-map"><div class="tip" id="gm-tip"></div></div>`;

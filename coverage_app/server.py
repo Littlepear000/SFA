@@ -353,6 +353,16 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json(HTTPStatus.OK, wf.list_dir(q.get("path")))
                 if route == "gap":
                     return self._json(HTTPStatus.OK, {"runs": wf.gap_runs()})
+                if parts[0] == "gap" and len(parts) == 3 and parts[2] == "export":
+                    import gap_export  # coverage_app/gap_export.py: the map as one shareable HTML file
+                    data = gap_export.build_html(wf.gap_status(parts[1])).encode("utf-8")
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Disposition", f'attachment; filename="gap_fill_map_{parts[1]}.html"')
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return None
                 if parts[0] == "gap" and len(parts) == 2:
                     return self._json(HTTPStatus.OK, wf.gap_status(parts[1]))
                 if route == "pdf":

@@ -5,7 +5,7 @@
 What it does
     1. Builds the country-year panel of one hierarchy (default h5 = other identified flows) from the final
        CSV, with the same rules as check_coverage_database.py: the year a value is FOR (effective year), and
-       when several rounds give a value for the same country and year, Round 1 > Round 2 > Round 3 > Gap fill.
+       when several rounds give a value for the same country and year, Round 3 > Round 1 > Round 2 > Gap fill.
     2. Classifies every country:  country name in the final CSV
            -> "Country Codes.xlsx", sheet name_to_code (all name variants -> IFS code)
            -> "Dummy_<date>.xlsx" (one row per IFS code: income = AE / EM / LIC, region, and other dummies)
@@ -42,10 +42,10 @@ if not (HERE / "core.py").exists() and (HERE / "code" / "core.py").exists():
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from core import load_rows  # noqa: E402
-from check_coverage_database import SOURCE_ORDER, country_key  # noqa: E402
+from check_coverage_database import SOURCE_ORDER, country_key, latest_final_csv  # noqa: E402
 
 # ================================================================= settings
-FINAL_CSV = ROOT / "output" / "final" / "final_all_batches_with_gapfill_20261028.csv"
+FINAL_CSV = latest_final_csv()               # newest final CSV in output/final (or set a fixed path to pin a version)
 CODES_XLSX = ROOT / "raw" / "country_codes_dummy" / "Country Codes.xlsx"
 CODES_SHEET = "name_to_code"                 # columns: country, ifscode, iso3, iso2
 DUMMY_XLSX = ROOT / "raw" / "country_codes_dummy" / "Dummy_20260115.xlsx"
@@ -116,7 +116,7 @@ def classify(names: pd.Series, name_to_ifs: dict, dummy: pd.DataFrame) -> pd.Dat
 
 # ---------------------------------------------------------------- panel
 def build_panel(final_csv: Path = FINAL_CSV, hierarchy_id: str = HIERARCHY_ID, years=YEARS) -> pd.DataFrame:
-    """One value per country and effective year (Round 1 > 2 > 3 > Gap fill), plus the source round."""
+    """One value per country and effective year (Round 3 > 1 > 2 > Gap fill; SOURCE_ORDER in check_coverage_database.py), plus the source round."""
     df = load_rows(final_csv, {hierarchy_id})
     df["country_key"] = df["country"].map(country_key)
     rank = {r: i for i, (r, _) in enumerate(SOURCE_ORDER)}
@@ -342,7 +342,7 @@ def main() -> None:
         f"Run: {datetime.now():%Y-%m-%d %H:%M}",
         f"Final CSV: {FINAL_CSV}",
         f"Hierarchy id: {HIERARCHY_ID}; years {YEARS[0]}-{YEARS[1]}; one value per country-year "
-        "(effective year; Round 1 > Round 2 > Round 3 > Gap fill, same rule as check_coverage_database.py).",
+        "(effective year; Round 3 > Round 1 > Round 2 > Gap fill, same rule as check_coverage_database.py).",
         f"Classification: {Path(CODES_XLSX).name} [{CODES_SHEET}] name -> IFS code -> {Path(DUMMY_XLSX).name} "
         f"column '{GROUP_COL}'. Groups shown: {', '.join(GROUPS)}. Unclassified countries: sheet 5a_unmatched.",
         f"Trim: {TRIM if TRIM else 'none (all values kept)'}"
