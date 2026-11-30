@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empty-value review · DSA Database</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="workflow.css">
+<style>
+  .ev-load { display: grid; grid-template-columns: auto 1fr auto auto; gap: .5rem .75rem; align-items: center; }
+  .ev-load input[type=text] { width: 100%; }
+  .ev-badges { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .15rem; }
+  .row-bad .in-val { background: var(--warn-bg, #fff4e0); }
+  .old-val { color: var(--muted, #777); font-variant-numeric: tabular-nums; }
+  .ev-export { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem .75rem; align-items: center; }
+  .ev-export input[type=text] { width: 100%; }
+  .st-edited { background: var(--ok, #2e7d32); }
+  .st-checked { background: #7a8aa0; }
+  .ev-result { margin-top: .6rem; }
+  .row-h56 td:first-child { box-shadow: inset 3px 0 0 #c62828; }
+  #ev-table .in-lbl { width: 100%; min-width: 10rem; }
+  #ev-table .in-val { width: 6.5rem; }
+  #ev-table td:last-child { width: 2rem; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <div class="brand-title">DSA Database · Empty-value review</div>
+      <div class="brand-sub">Fill in line items whose value is empty or not a number (temporary tool)</div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Main"><a class="tab" href="/#panel">← Back to the app</a></nav>
+</header>
+
+<main class="page">
+  <div class="card">
+    <h2>1 · Panel CSV</h2>
+    <p class="muted small-txt">Every report-year (report + year) with at least one line item whose value is empty or not a number is listed below. Your answers are saved as you go, so you can stop and come back; the file itself is not changed until you export a new one (step 3).</p>
+    <div class="ev-load">
+      <label for="ev-pick">From the output folder</label>
+      <select id="ev-pick"><option value="">Loading…</option></select>
+      <span></span><span></span>
+      <label for="ev-path">Or any file</label>
+      <input type="text" id="ev-path" spellcheck="false" placeholder="path to a panel CSV">
+      <button class="btn small" id="ev-browse" type="button">Browse…</button>
+      <button class="btn primary" id="ev-open" type="button">Load</button>
+    </div>
+    <div class="field-status muted" id="ev-info"></div>
+  </div>
+
+  <div class="hr" id="ev-work" hidden>
+    <aside class="card hr-queue">
+      <div class="hr-prog" id="ev-prog"></div>
+      <div class="hr-filters">
+        <select id="ev-filter"><option value="todo">To do</option><option value="all">All</option><option value="edited">Edited</option><option value="checked">No change needed</option></select>
+        <input type="search" id="ev-search" placeholder="Search country" autocomplete="off">
+      </div>
+      <select id="ev-kind" aria-label="Which report-years">
+        <option value="h56">Hierarchy 5 or 6 empty (incl. 5.x, 6.x)</option>
+        <option value="h56top">Hierarchy 5 or 6 itself empty (top line only)</option>
+        <option value="">Any empty value</option>
+        <option value="top">An empty top-level item (1–6)</option>
+        <option value="all">Every value empty</option>
+        <option value="text">A value that is text</option>
+        <option value="previous">update_origin = previous</option>
+        <option value="new">update_origin = new</option>
+      </select>
+      <ul class="hr-list" id="ev-list"></ul>
+    </aside>
+    <section class="card hr-main" id="ev-main"><p class="muted">Pick a report on the left.</p></section>
+  </div>
+
+  <div class="card" id="ev-exp" hidden>
+    <h2>3 · Export a new CSV</h2>
+    <p class="muted small-txt">Writes a new file with your changes; the input file is not changed. In every report-year you edited, all of its rows get <code>update_origin = new</code> (also when they were <code>previous</code>), <code>source_round = round3</code> (human review) and a note in <code>extraction_notes</code>. A <code>…_changes.csv</code> next to the new file lists each value changed, added or removed.</p>
+    <div class="ev-export">
+      <label for="ev-out">Save as</label>
+      <input type="text" id="ev-out" spellcheck="false">
+      <button class="btn small" id="ev-outdir" type="button">Choose folder…</button>
+      <span></span>
+      <label class="check small-txt"><input type="checkbox" id="ev-over"> Overwrite if the file exists</label>
+      <button class="btn primary" id="ev-export" type="button">Export</button>
+    </div>
+    <div class="ev-result" id="ev-result"></div>
+  </div>
+</main>
+<div class="toast" id="toast" role="alert" hidden></div>
+<script src="empty_review.js"></script>
+</body>
+</html>

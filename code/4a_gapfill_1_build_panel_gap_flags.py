@@ -62,7 +62,7 @@ Output (written by default to <batch folder>/gap_year_check/, filenames suffixed
                                    column for that year can be found in another report, preferred source
                                    report                                          -> input to Step 2
     report_inventory               how each report was used (valid observation / superseded by a later
-                                   report / no table / year unusable ...)          -> input to Step 2
+                                   report / no table / table but no values / year unusable ...)          -> input to Step 2
     coverage_matrix_country_year   country x year matrix: O = has data, O? = has data but year needs manual
                                    review, GAP = missing
     panel_children_long            child-item detail (level 1-2) for the valid observations
@@ -137,11 +137,11 @@ EXCLUDE_IDENTIFIED_CSV = globals().get("EXCLUDE_IDENTIFIED_CSV", r"output\gapfil
                                 # already lists, so this run only writes the INCREMENTAL new gaps
 
 
-# The panel's countries, for the panel-wide definition (FULL_RANGE set). None = every country with at
-# least one report in the input CSV(s) -- including a country none of whose reports gives a usable
+# The panel's countries, for the panel-wide definition (FULL_RANGE set). Always: the countries listed in
+# code/countries.csv (190) and every country with at least one report in the input CSV(s) -- including a country none of whose reports gives a usable
 # observation (no table, unusable or implausible year): all of its FULL_RANGE years are gaps then, as they
-# are missing from the panel too. Or a list of names, or a path to a CSV with a "country" column / a text
-# file with one name per line, to add countries that have no report in the input at all.
+# are missing from the panel too. None adds nothing; a list of names, or a path to a CSV with a "country"
+# column / a text file with one name per line, adds countries beyond those.
 PANEL_COUNTRIES = globals().get("PANEL_COUNTRIES", None)
 
 
@@ -173,7 +173,7 @@ sys.path.insert(0, str(HERE))
 # effect until the console itself is restarted. Reload it in place before pulling names from it.
 if "core" in sys.modules:
     importlib.reload(sys.modules["core"])
-from core import normalize_country, parse_year_label, build_candidates  # noqa: E402
+from core import COUNTRIES, normalize_country, parse_year_label, build_candidates  # noqa: E402
 
 def to_float(x):
     if x is None or (isinstance(x, float) and pd.isna(x)):
@@ -298,9 +298,11 @@ def audit_columns(audit_json):
 
 
 def resolve_panel_countries(panel_countries, reports: pd.DataFrame) -> set:
-    """PANEL_COUNTRIES -> a set of normalized country names (see PANEL_COUNTRIES above). The countries of
-    the input's reports are always included; a list or file adds to them."""
+    """PANEL_COUNTRIES -> a set of normalized country names (see PANEL_COUNTRIES above). The countries listed
+    in code/countries.csv (core.COUNTRIES, the panel's 190) and the countries of the input's reports are
+    always included; a list or file adds to them."""
     names = set(reports.loc[reports["country"].notna() & (reports["country"] != "Multi-Country Report"), "country"])
+    names |= set(COUNTRIES)
     extra = []
     if isinstance(panel_countries, (list, tuple, set)):
         extra = list(panel_countries)
@@ -359,6 +361,12 @@ def main(
     all_df = pd.concat([pd.read_csv(p, dtype=str) for p in input_csvs], ignore_index=True)
 
     reports = build_report_table(all_df)
+    # a report-year whose rows hold no number at all (the table was found, the line items were read, but every
+    # value is empty or text) is not an observation: its country-year stays a gap
+    _num = all_df.assign(effective_year_label=effective_year_label(all_df),
+                         _n=all_df["value"].apply(to_float).notna())
+    _has = _num.groupby(["json_file", "effective_year_label"])["_n"].any()
+    reports["has_values"] = [bool(_has.get((j, y), False)) for j, y in zip(reports["json_file"], reports["effective_year_label"])]
     panel_set = resolve_panel_countries(panel_countries, reports) if full_range is not None else set()
     if full_range is not None:
         print(f"Panel: {len(panel_set)} countries x {full_range[0]}-{full_range[1]} "
@@ -388,6 +396,8 @@ def main(
             return "excluded_non_country"
         if not row["table_found_bool"]:
             return "no_table"
+        if not row["has_values"]:
+            return "table_but_no_values"
         if row["year_kind"] != "single":
             return "table_but_year_unusable"
         lag = row["report_date"].year - row["obs_year"]

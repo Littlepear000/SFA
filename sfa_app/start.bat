@@ -1,6 +1,6 @@
 @echo off
 REM Start the DSA coverage app and open it in the browser.
-REM   Double-click this file, or run:  coverage_app\start.bat  [--port 8800]
+REM   Double-click this file, or run:  sfa_app\start.bat  [--port 8800]
 REM   To use a specific Python (e.g. an Anaconda env):  set PYTHON=C:\path\to\python.exe  before running.
 REM Stop with Ctrl+C (or close the window).
 setlocal
@@ -24,6 +24,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-%PYTHON% coverage_app\server.py %*
+%PYTHON% sfa_app\server.py %*
 if errorlevel 1 pause
 endlocal

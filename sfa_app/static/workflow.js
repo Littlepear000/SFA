@@ -1,5 +1,5 @@
 /* Workflow, Panel database and the top-level navigation of the DSA app.
-   Talks to /api/wf/* (coverage_app/workflow.py). The Coverage section is app.js. */
+   Talks to /api/wf/* (sfa_app/workflow.py). The Coverage section is app.js. */
 (function () {
   "use strict";
 
@@ -33,6 +33,7 @@
   const GROUPS = {
     fully_match: ["Fully matched", "g-ok"],
     partial_match: ["Some rows differ", "g-warn"],
+    all_values_empty: ["All values empty", "g-warn"],
     last_actual_year_differs: ["Year differs", "g-bad"],
     table_found_differs: ["Table found differs", "g-bad"],
     missing_in_run: ["Missing in a run", "g-bad"],
@@ -333,7 +334,7 @@
   // ------------------------------------------------------------------ rounds
   const groupCounts = (c) => {
     c = c || {};
-    const dis = (c.partial_match || 0) + (c.last_actual_year_differs || 0) + (c.table_found_differs || 0) + (c.missing_in_run || 0);
+    const dis = (c.partial_match || 0) + (c.all_values_empty || 0) + (c.last_actual_year_differs || 0) + (c.table_found_differs || 0) + (c.missing_in_run || 0);
     return { fm: c.fully_match || 0, dis, none: c.no_table_in_all_runs || 0, fail: c.extraction_failed_in_all_runs || 0 };
   };
   function renderRound(v, rnd) {
@@ -938,7 +939,7 @@
                 <div class="field-status muted">Every country of the panel × every year in this range; a year before a country's first report or after its last one counts too.</div></div>
               <label for="gp-countries">Extra countries (optional)</label>
               <div class="field">${pathInput("gp-countries", "", "file", "CSV with a country column, or a text file, one per line")}
-                <div class="field-status muted">Countries with no report in the panel at all. Empty = the panel's own countries.</div></div>
+                <div class="field-status muted">Adds to the countries of code/countries.csv (190), which are always in the panel. Usually left empty.</div></div>
             </div>
             <div class="actions"><button class="btn primary" id="gp-identify">Find the gaps</button><span class="muted small-txt">No API call; takes a few seconds.</span></div>
             <div data-job-slot="gap"></div>
@@ -1149,7 +1150,7 @@
         $("pd-tiles").innerHTML = `
           <div class="tile"><span class="lbl">Rows</span><span class="val">${fmtN(s.rows)}</span><span class="sub muted">${d.columns.length} columns</span></div>
           <div class="tile"><span class="lbl">Reports</span><span class="val">${fmtN(s.reports)}</span></div>
-          <div class="tile"><span class="lbl">Countries</span><span class="val">${fmtN(s.countries)}</span></div>
+          <div class="tile"><span class="lbl">Countries</span><span class="val">${fmtN(s.countries)}</span>${(s.unlisted_countries || []).length ? `<span class="sub warn-txt" title="${esc(s.unlisted_countries.join(", "))}">${s.unlisted_countries.length} not in countries.csv</span>` : ""}</div>
           <div class="tile"><span class="lbl">Country-years</span><span class="val">${fmtN(s.country_years)}</span></div>
           ${Object.keys(SRC).map((k) => `<div class="tile"><span class="lbl"><i class="sw s-${k}"></i>${SRC[k]}</span><span class="val">${fmtN(bs[k] || 0)}</span><span class="sub muted">rows</span></div>`).join("")}
           ${s.by_origin && (s.by_origin.new || s.by_origin.previous) ? `<div class="tile"><span class="lbl">New in this update</span><span class="val">${fmtN(s.by_origin.new || 0)}</span><span class="sub muted">rows · ${fmtN(s.by_origin.previous || 0)} from the previous version</span></div>` : ""}`;

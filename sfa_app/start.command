@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS: double-click this file in Finder to start the DSA coverage app (it opens the browser).
+# macOS: double-click this file in Finder to start the SFA app (it opens the browser).
 # In the Terminal window:  r + Enter = restart the app (picks up code changes; then refresh the browser tab)
 #                          q + Enter = quit        (Ctrl+C or closing the window also quits)
 cd "$(dirname "$0")/.." || exit 1   # the project folder, so relative paths in the code resolve
@@ -21,7 +21,7 @@ echo "Using $PYTHON"
 
 PID=""
 start_app() {           # $@: extra options for server.py
-  "$PYTHON" -u coverage_app/server.py "$@" &
+  "$PYTHON" -u sfa_app/server.py "$@" &
   PID=$!
 }
 stop_app() {

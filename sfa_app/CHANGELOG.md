@@ -2,6 +2,19 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.10.0 — 2026-11-30
+
+- **Added**: Round 1 / Round 2 check (1c) has a new group, **All values empty** (`all_values_empty`): the runs agree (table found, same year, same rows) but no line item has a number in any run. Before, such a report counted as fully matched and went into the panel with blank values. Now it is not ready for the panel: Round 2 reads it again (it is in "the runs disagree" list) and Human Review shows it, with its own filter. Applies to checks run from now on.
+- **Changed**: Gap Fill (4a): a country-year whose report has no number at all (`table_but_no_values` in the report inventory) is a gap, not an observation, so Gap Fill looks for it in later reports.
+- **Added**: **Empty-value review** (temporary tool, a page of its own: `http://127.0.0.1:8765/empty_review.html`): pick a panel CSV, go through every report-year with a value that is empty or not a number, with the PDF on the left and the line items on the right, fill them in or mark "no change needed" (saved as you go), then export a new CSV under a name and folder of your choice. It opens on the report-years where Hierarchy 5 or 6 (or a 5.x / 6.x item) is empty; other filters show the rest. Rows of a report-year you edited get `update_origin = new` and `source_round = round3`; a `…_changes.csv` lists every change. Meant for files built before this version; delete `empty_review.py` and `static/empty_review.*` once it is no longer needed.
+
+## 0.9.0 — 2026-11-30
+
+- **Changed**: the app's folder is now **`sfa_app/`** (was `coverage_app/`): it runs the whole pipeline, not only Coverage. Start it with `sfa_app/start.command` (Mac) or `sfa_app\start.bat` (Windows). Records, settings and outputs stay where they were.
+- **Changed**: **one country-name step for the whole project.** `code/countries.csv` lists the panel's 190 countries, each with the other names it goes by (aliases). `code/core.py` (`normalize_country`, `country_key`, `unify_countries`) is the only place that turns a name into a country; Build panel and Gap Fill write the result into the panel's `country` column, and every count (Panel database, Build panel, Gap Fill, Coverage, the 5x scripts) uses it. The 20261120 panel now counts 190 countries, not 193 ("Bosnia & Herzegovina", "Democratic Republic of São Tomé and Princípe", "Yugoslav Republic of Macedonia" were counted apart). Matching also ignores accents and case, a trailing "(...)", and "St " without a dot.
+- **Changed**: Gap Fill's panel always holds the countries of `countries.csv` (the 190 × the years), plus any country in the input that the list does not know.
+- **Added**: names that `countries.csv` does not know are flagged on Build panel (as a problem) and on the Panel database page ("N not in countries.csv"). Fix: add the name as an alias of its country.
+
 ## 0.8.0 — 2026-11-21
 
 - **Added**: **Gap Fill → *Export as HTML***: the gap map as one self-contained HTML file to share (opens in any browser, offline too). It has the counts, the country × year map with the same sort / filter / search and a tooltip per cell (result, source report, last failure, candidate reports), and a list of every country-year still missing, filterable and downloadable as CSV.

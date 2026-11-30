@@ -67,7 +67,7 @@ ol.steps li > b:first-child{ display:block; }
 <body>
 <main>
   <h1>浏览器和本地服务器是怎么配合的</h1>
-  <p class="lead">DSA Coverage 应用（<code>coverage_app/</code>）里两个问题的回答。背景：<code>/api/generate</code> 不是 Claude 或任何云端 API，
+  <p class="lead">DSA Coverage 应用（<code>sfa_app/</code>）里两个问题的回答。背景：<code>/api/generate</code> 不是 Claude 或任何云端 API，
     而是本机上 <code>server.py</code> 自己定义的一个地址，请求不出这台电脑，也不需要网络和 API key。</p>
 
   <!-- ============================================================ Q1 -->
@@ -175,7 +175,7 @@ ol.steps li > b:first-child{ display:block; }
     </svg>
   </div>
 
-  <p><code>coverage_app/server.py</code> 的 <code>main()</code> 里就是这一行：</p>
+  <p><code>sfa_app/server.py</code> 的 <code>main()</code> 里就是这一行：</p>
   <pre>threading.Timer(0.8, lambda: webbrowser.open(url)).start()</pre>
   <p><code>webbrowser.open(url)</code> 是 Python 自带的标准库，作用是告诉 macOS“用默认浏览器打开 <code>http://127.0.0.1:8765</code>”，
     和你在邮件里点一个链接的效果一样。等 0.8 秒，是为了让服务器先启动好。</p>
@@ -187,8 +187,8 @@ ol.steps li > b:first-child{ display:block; }
     <div class="card"><b>输入 r 重启</b>不会再打开新的浏览器（带了 <code>--no-browser</code>），刷新原来的标签页即可。</div>
   </div>
 
-  <p class="note">涉及的文件：<code>coverage_app/start.command</code>、<code>coverage_app/server.py</code>（<code>main()</code>、<code>do_POST</code>、<code>start_job</code>）、
-    <code>coverage_app/static/app.js</code>（Generate 按钮的点击处理）。完整链路和行号见 <code>coverage_app/how_it_works.html</code>。</p>
+  <p class="note">涉及的文件：<code>sfa_app/start.command</code>、<code>sfa_app/server.py</code>（<code>main()</code>、<code>do_POST</code>、<code>start_job</code>）、
+    <code>sfa_app/static/app.js</code>（Generate 按钮的点击处理）。完整链路和行号见 <code>sfa_app/how_it_works.html</code>。</p>
 </main>
 </body>
 </html>

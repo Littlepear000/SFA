@@ -3,7 +3,8 @@ Shared library for the SFA pipeline (no API, no network; reads existing files on
 Imported by the Gap Fill scripts (0_run_gapfill, 4a-4c) and by check_coverage_database.py.
 
 General helpers, used across the pipeline:
-  * normalize_country()   one canonical country name for every spelling in PDF file names / the data
+  * normalize_country()   the panel's name for every spelling of a country (list: code/countries.csv);
+    country_key(), unify_countries(), COUNTRIES, NOT_A_COUNTRY go with it -- the first step of every count
   * parse_year_label()    a year column label (2019, 2012/13, FY2012, ...) -> (kind, y0, y1, note)
   * load_rows()           read the merged final CSV: one effective year per row, numeric value,
                           normalized country (used by check_coverage_database.py)
@@ -41,59 +42,68 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
-# ------------------------------------------------ country names and year labels
-_ALIASES = {
-    "cote d'ivoire": "Côte d'Ivoire",
-    "côte d'ivoire": "Côte d'Ivoire",
-    "democratic republic of sao tome and principe": "São Tomé and Príncipe",
-    "democratic republic of são tomé and príncipe": "São Tomé and Príncipe",
-    "democratic republic of são tomé": "São Tomé and Príncipe",  # truncated in some PDF file names
-    "democratic republic of sao tome": "São Tomé and Príncipe",
-    "democratic republic of timor-leste": "Timor-Leste",
-    "republic of timor-leste": "Timor-Leste",
-    "democratic republic of the congo": "Democratic Republic of the Congo",
-    "republic of congo": "Republic of Congo",
-    "islamic republic of afghanistan": "Afghanistan",
-    "islamic republic of iran": "Iran",
-    "islamic republic of mauritania": "Mauritania",
-    "kingdom of eswatini": "Eswatini",
-    "kingdom of swaziland": "Eswatini",
-    "kingdom of lesotho": "Lesotho",
-    "lao people's democratic republic": "Lao PDR",
-    "people's republic of china": "China",
-    "former yugoslav republic of macedonia": "North Macedonia",
-    "republic of north macedonia": "North Macedonia",
-    "republic of the marshall islands": "Marshall Islands",
-    "union of comoros": "Comoros",
-    "union of the comoros": "Comoros",
-    "united republic of tanzania": "Tanzania",
-    "republic of tanzania": "Tanzania",
-    "federated states of micronesia": "Micronesia",
-    "arab republic of egypt": "Egypt",
-    "federal democratic republic of ethiopia": "Ethiopia",
-    "brunei darussalam": "Brunei",
-    "republic of korea": "Korea",
-    # same country under an older / alternative official name
-    "cape verde": "Cabo Verde",
-    "turkey": "Türkiye",
-    "democratic republic of congo": "Democratic Republic of the Congo",
-    "principality of andorra": "Andorra",
-    "principality of liechtenstein": "Liechtenstein",
-}
+# ------------------------------------------------ country names (the first step for every count)
+# THE one place that decides which country a name belongs to. Every script and every page of the app
+# (round reviews, Build panel, Gap Fill, the panel database, Coverage, the 5x analysis scripts) reads country
+# names through normalize_country() / country_key() below, and the panel files carry the result in their
+# country column (unify_countries()), so every count of countries is a count of the names in countries.csv.
+#
+# code/countries.csv lists the panel's countries (190), one row each, in the spelling the panel uses, with the
+# other names the same country goes by in PDF file names or in the data ("aliases", separated by " | ",
+# matched case-insensitively). A new spelling that splits a country in two (e.g. "Bosnia & Herzegovina"):
+# add it to that country's aliases. A country that is genuinely new: add a row. Names that are not in the
+# file show up as "not in countries.csv" on the Build panel and Panel database pages.
+#
+# Rules applied before the lookup (so they need no alias): curly apostrophes, the dotted "İ" of "Türki̇ye",
+# "St.Vincent" -> "St. Vincent", dashes, a leading "The", a leading "Republic of", and two families of
+# file names: "People's Republic of China-Hong Kong/Macao ..." and "Kingdom of the Netherlands-<part>".
+COUNTRIES_CSV = Path(__file__).resolve().parent / "countries.csv"
+
+
+def _plain(text: str) -> str:
+    """Lower case without accents: "Côte d'Ivoire" and "COTE D'IVOIRE" give the same key."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(text).casefold())
+    return re.sub(r"\s+", " ", "".join(ch for ch in t if not unicodedata.combining(ch))).strip()
+
+
+def _load_countries(path: Path = COUNTRIES_CSV):
+    import csv
+    names, lookup = [], {}
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            name = (row.get("country") or "").strip()
+            if not name:
+                continue
+            names.append(name)
+            lookup[_plain(name)] = name
+            for a in (row.get("aliases") or "").split("|"):
+                if a.strip():
+                    lookup[_plain(a)] = name
+    return names, lookup
+
+
+COUNTRIES, _LOOKUP = _load_countries()   # COUNTRIES: the panel's country names, as countries.csv lists them
 _REPUBLIC_OF = re.compile(r"^republic of (.+)$", re.I)
+# File-name prefixes that are not one country (regional / multi-country reports; matched case-insensitively)
+NOT_A_COUNTRY = re.compile(
+    r"cluster|multi-country|central and eastern europe|euro area|monetary (?:community|union)|currency union", re.I)
 
 
 def normalize_country(raw: str) -> str:
-    """Canonical country label from the PDF-filename prefix."""
+    """The panel's name for a country, from any spelling (a PDF-file-name prefix or a country cell). A name
+    countries.csv does not know comes back tidied but otherwise unchanged (see is_listed_country)."""
     s = str(raw).strip().replace("’", "'")
     # "Türki̇ye" spelled with a combining dot above the i (U+0307, what lower-casing "İ" produces) vs plain
     # "Türkiye"; "St.Vincent" vs "St. Vincent" -- otherwise each spelling becomes a separate country.
-    s = s.replace("\u0130", "I").replace("\u0307", "")
+    s = s.replace("İ", "I").replace("̇", "")
     s = re.sub(r"\bSt\.(?=\S)", "St. ", s)
+    s = re.sub(r"^St(?=\s)", "St.", s)  # "St Lucia" -> "St. Lucia"
     s = re.sub(r"[–—]+", "-", s)
     s = re.sub(r"\s*-\s*", "-", s)
+    s = re.sub(r"\s+", " ", s)
     s = re.sub(r"^the\s+", "", s, flags=re.I)
-    low = s.lower()
+    low = s.casefold()
     m = re.match(r"^people's republic of china-(.+)$", low)
     if m:
         return "Hong Kong SAR, China" if "hong kong" in m.group(1) else "Macao SAR, China"
@@ -107,13 +117,48 @@ def normalize_country(raw: str) -> str:
         return "Curaçao and Sint Maarten"
     if re.match(r"^kingdom of (?:the )?netherlands?$", low):
         return "Netherlands"
-    if low in _ALIASES:
-        return _ALIASES[low]
+    # look the name up (case and accents ignored): as it is, without a trailing "(...)" such as
+    # "North Macedonia (FYROM)", and without a leading "Republic of" ("Republic of Turkey" -> "Türkiye")
+    bare = re.sub(r"\s*\([^)]*\)\s*$", "", s)
+    for cand in (s, bare):
+        if _plain(cand) in _LOOKUP:
+            return _LOOKUP[_plain(cand)]
+        m = _REPUBLIC_OF.match(cand)
+        if m and _plain(m.group(1)) in _LOOKUP:
+            return _LOOKUP[_plain(m.group(1))]
     m = _REPUBLIC_OF.match(s)
-    if m:
-        rest = m.group(1).strip()
-        return _ALIASES.get(rest.lower(), rest)  # e.g. "Republic of Turkey" -> "Türkiye"
-    return s
+    return m.group(1).strip() if m else s
+
+
+def country_key(raw: str) -> str:
+    """normalize_country() in lower case: the key used to match countries across files."""
+    return normalize_country(raw).casefold()
+
+
+_LISTED = {c.casefold() for c in COUNTRIES}
+
+
+def is_listed_country(name: str) -> bool:
+    """True when the (normalized) name is one of the countries in countries.csv."""
+    return str(name).casefold() in _LISTED
+
+
+_PDF_PREFIX = re.compile(r"^(.*?)_\d{4}-\d{2}-\d{2}")
+
+
+def unify_countries(df: pd.DataFrame) -> pd.Series:
+    """The panel's country name for every row of a table that has pdf_file_name and/or country: read from
+    the PDF file name (<Country>_<YYYY-MM-DD>...) when it has one, else from the country cell, then through
+    normalize_country(). This is how Gap Fill (4a) has always read countries, so every count agrees with the
+    gap map. Build panel writes it into the panel's country column; readers apply it again to older files."""
+    if "pdf_file_name" in df.columns:
+        raw = df["pdf_file_name"].fillna("").astype(str).str.extract(_PDF_PREFIX)[0]
+        if "country" in df.columns:
+            raw = raw.where(raw.notna() & (raw != ""), df["country"])
+    else:
+        raw = df["country"]
+    uniq = {n: normalize_country(str(n)) for n in raw.dropna().unique() if str(n).strip()}
+    return raw.map(uniq)
 
 
 # -------------------------------------------------------------------- years

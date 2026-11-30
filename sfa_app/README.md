@@ -6,9 +6,9 @@ A local web app for the whole pipeline: run Round 1 and Round 2, review their re
 ## Start
 
 ```
-coverage_app\start.bat           # Windows: double-click it in Explorer
-coverage_app/start.command       # macOS: double-click it in Finder; in its Terminal window r+Enter restarts, q+Enter quits
-python coverage_app/server.py    # any system, from the project folder
+sfa_app\start.bat           # Windows: double-click it in Explorer
+sfa_app/start.command       # macOS: double-click it in Finder; in its Terminal window r+Enter restarts, q+Enter quits
+python sfa_app/server.py    # any system, from the project folder
 ```
 
 The browser opens at <http://127.0.0.1:8765>. Stop with Ctrl+C. Options: `--port 8800`, `--no-browser`.
@@ -24,7 +24,7 @@ One tab per step; the strip under the steps shows the current panel database and
   the `.env` file, the CSV name prefix. Saved in `output/workflow/settings.json`.
 - **Round One / Round Two**: pick the Python files and the prompt (each has a *View* button), the version
   (the date, YYYYMMDD) and the number of runs (default 3), then *Run*. The app runs the same scripts the
-  `0_run_*.py` controllers run, in a separate process (`coverage_app/runner.py`), with the same folders:
+  `0_run_*.py` controllers run, in a separate process (`sfa_app/runner.py`), with the same folders:
   `round1_<version>_run<N>/` and `round1_check_<version>/`. Progress, a log and a *Stop* button show on the
   page. Round Two re-reads the reports to check again from a chosen Round One version.
   *Review results* opens a version: **Fully matched** reports with their six top-level values, and reports

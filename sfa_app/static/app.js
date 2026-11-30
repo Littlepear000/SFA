@@ -595,7 +595,7 @@
   }).catch(function (e) { toast("Could not reach the app server: " + e.message); });
 
   // ------------------------------------------------------------------ app version + changelog
-  // The version is the first heading of coverage_app/CHANGELOG.md (see version.py).
+  // The version is the first heading of sfa_app/CHANGELOG.md (see version.py).
   function mdInline(s) {
     return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/(^|[\s(])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>");

@@ -1,7 +1,7 @@
 """
 Runs one workflow job (a list of pipeline scripts) in its own process, for the web app.
 
-    python coverage_app/runner.py <job folder>/spec.json
+    python sfa_app/runner.py <job folder>/spec.json
 
 The web app writes spec.json and starts this file with subprocess; everything printed goes to the job's
 log file (the app shows it). Each step runs one script with runpy, exactly like the 0_run_*.py controllers

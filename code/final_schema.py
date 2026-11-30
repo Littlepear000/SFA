@@ -151,8 +151,16 @@ def to_panel(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def concat_final(frames: Iterable[pd.DataFrame]) -> pd.DataFrame:
+    """Rows of several sources -> one table in FINAL_COLUMNS, with the country column set to the panel's
+    country name (core.unify_countries: from the PDF file name, through code/countries.csv), so every file
+    made from it counts the same countries."""
     frames = [f[FINAL_COLUMNS] for f in frames if f is not None and len(f)]
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=FINAL_COLUMNS)
+    if not frames:
+        return pd.DataFrame(columns=FINAL_COLUMNS)
+    out = pd.concat(frames, ignore_index=True)
+    import core  # code/core.py (same folder); imported here so this module stays light for the app
+    out["country"] = core.unify_countries(out)
+    return out
 
 
 def check_final(df: pd.DataFrame) -> list:

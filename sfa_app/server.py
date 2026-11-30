@@ -1,10 +1,10 @@
 """
-DSA coverage web app: generate the country-year coverage database and browse it in the browser.
-    python coverage_app/server.py            then open http://127.0.0.1:8765 (opens by itself)
-    python coverage_app/server.py --port 8800 --no-browser
+SFA web app (the whole pipeline: Workflow, Panel database, Coverage), served on 127.0.0.1.
+    python sfa_app/server.py            then open http://127.0.0.1:8765 (opens by itself)
+    python sfa_app/server.py --port 8800 --no-browser
 
 Only the Python standard library plus what the project already uses (pandas, openpyxl). The page is
-served from coverage_app/static/ and talks to the small JSON API below. It listens on 127.0.0.1 only,
+served from sfa_app/static/ and talks to the small JSON API below. It listens on 127.0.0.1 only,
 so nobody else on the network can reach it.
 
 Generating runs code/check_coverage_database.py's main() in a background thread. Every run writes, in
@@ -13,7 +13,7 @@ when, which final CSV with its size / modified time / SHA-256, which PDF folders
 the app is the list of those files, so runs made from the command line show up too.
 
 API
-    GET  /api/version                   the app's version and changelog (coverage_app/CHANGELOG.md)
+    GET  /api/version                   the app's version and changelog (sfa_app/CHANGELOG.md)
     GET  /api/defaults                  default paths and batches from check_coverage_database.py
     POST /api/inspect                   {final_csv, pdf_root} -> does each exist; batch folders found
     POST /api/generate                  {final_csv, pdf_root, batches, stamp} -> starts a run
@@ -30,6 +30,7 @@ Workflow and Panel database (see workflow.py; every path starts with /api/wf/)
     GET  output (the output folder's files) | output/data?name=&country=&year=&source=&top_only=&page= | output/download?name=
     GET  gap | gap/<stamp> | pdf?path= | ls?path=
     POST settings | run/round1 | run/round2 | run/resume/<round> {version} | run/gap_identify | run/gap_fill | job/stop
+    GET  ev/list?path= | ev/item?path=&key=     POST ev/save | ev/export   (empty-value review, temporary)
     POST hr/<version>/save | build/preview | build/write | gap/write | browse {kind: dir|file, start, title}
 """
 from __future__ import annotations
@@ -49,13 +50,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-APP_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd() / "coverage_app"
+APP_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd() / "sfa_app"
 STATIC_DIR = APP_DIR / "static"
 CODE_DIR = APP_DIR.parent / "code"
 sys.path.insert(0, str(CODE_DIR))
 import check_coverage_database as ccd  # noqa: E402
-import workflow as wf  # noqa: E402  (coverage_app/workflow.py: the Workflow and Panel database tabs)
-import version as appver  # noqa: E402  (coverage_app/version.py: the app's version, from CHANGELOG.md)
+import workflow as wf  # noqa: E402  (sfa_app/workflow.py: the Workflow and Panel database tabs)
+import version as appver  # noqa: E402  (sfa_app/version.py: the app's version, from CHANGELOG.md)
 
 import pandas as pd  # noqa: E402
 
@@ -343,6 +344,11 @@ class Handler(SimpleHTTPRequestHandler):
                     self.end_headers()
                     self.wfile.write(data)
                     return None
+                if route in ("ev/list", "ev/item"):  # the empty-value review (temporary; empty_review.py)
+                    import empty_review as ev
+                    if route == "ev/list":
+                        return self._json(HTTPStatus.OK, ev.list_reports(q.get("path", "")))
+                    return self._json(HTTPStatus.OK, ev.item(q.get("path", ""), q.get("key", "")))
                 if route == "output":
                     return self._json(HTTPStatus.OK, wf.output_info())
                 if route == "output/data":
@@ -354,7 +360,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if route == "gap":
                     return self._json(HTTPStatus.OK, {"runs": wf.gap_runs()})
                 if parts[0] == "gap" and len(parts) == 3 and parts[2] == "export":
-                    import gap_export  # coverage_app/gap_export.py: the map as one shareable HTML file
+                    import gap_export  # sfa_app/gap_export.py: the map as one shareable HTML file
                     data = gap_export.build_html(wf.gap_status(parts[1])).encode("utf-8")
                     self.send_response(HTTPStatus.OK)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -389,6 +395,9 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json(HTTPStatus.OK, wf.build_write(body))
                 if route == "gap/write":
                     return self._json(HTTPStatus.OK, wf.gap_write(body))
+                if route in ("ev/save", "ev/export"):
+                    import empty_review as ev
+                    return self._json(HTTPStatus.OK, ev.save(body) if route == "ev/save" else ev.export(body))
                 if route == "browse":
                     return self._json(HTTPStatus.OK, wf.browse_native(body.get("kind") or "dir", body.get("start"), body.get("title")))
             return self._json(HTTPStatus.NOT_FOUND, {"error": f"unknown endpoint {method} /api/wf/{route}"})

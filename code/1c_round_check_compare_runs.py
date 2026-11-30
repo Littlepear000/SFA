@@ -21,6 +21,9 @@ Every report ends up in exactly one of these groups
     fully_match                    table found in every run, same last actual year, every row identical
     partial_match                  table found in every run, same last actual year, but some rows differ
                                    or are missing in some run
+    all_values_empty               the runs agree (table found, same year, the same rows), but no line item has a
+                                   number in any run: the rows are there, their values are empty (or text). Not
+                                   ready for the panel; checked again like a disagreement (Round 2, Human Review)
     table_found_differs            some runs found the table and some did not
     last_actual_year_differs       the runs chose different last actual years
     missing_in_run                 the report is absent from the CSV of at least one run
@@ -31,7 +34,7 @@ Every report ends up in exactly one of these groups
     no_table_in_all_runs           every run's *_dsa.json says table_found = false (needs a check as well)
 
 Rows are split in two, so that matched rows + differing rows together cover every row of a report:
-    matched rows    fully_match reports: all rows.  partial_match reports: the rows that are identical in every run.
+    matched rows    fully_match reports: all rows. (all_values_empty reports: none.)  partial_match reports: the rows that are identical in every run.
                     (Nothing is kept from the other groups: a different year or table means the runs did not read
                     the same column, so equal numbers there would be coincidence.)
     differing rows  partial_match reports: the rows that differ.  table_found_differs, last_actual_year_differs and
@@ -86,7 +89,7 @@ REQUIRED_COLUMNS = ["json_file", "pdf_file_name", "table_found", "last_actual_ye
 CATEGORY_A = "category_a_disagreement"
 CATEGORY_B = "category_b_no_table_in_all_runs"
 CATEGORY_C = "category_c_extraction_failed_in_all_runs"
-GROUP_ORDER = ["fully_match", "partial_match", "table_found_differs", "last_actual_year_differs",
+GROUP_ORDER = ["fully_match", "partial_match", "all_values_empty", "table_found_differs", "last_actual_year_differs",
                "missing_in_run", "extraction_failed_in_all_runs", "no_table_in_all_runs"]
 SUMMARY_COLUMNS = ["json_file", "pdf_file_name", "country", "group", "needs_check", "runs_present",
                    "table_found_by_run", "last_actual_year_by_run", "rows_compared", "rows_matching",
@@ -135,6 +138,11 @@ def same(a, b) -> bool:
     if isinstance(a, float) and isinstance(b, float):
         return abs(a - b) <= NUMBER_TOLERANCE
     return a == b
+
+
+def has_number(runs) -> bool:
+    """True when at least one line item of at least one run has a numeric value."""
+    return any(isinstance(e["value"], float) for r in runs if r for e in r["rows"].values())
 
 
 def hid_key(h: str):
@@ -255,7 +263,10 @@ def check_reports(dfs: List[pd.DataFrame]):
             diff_rows.extend(diffs)
             if group is None:
                 group = "fully_match" if not diffs else "partial_match"
-                matched_keys.update((jf, h) for h in matched)
+                if group == "fully_match" and not has_number(runs):
+                    group = "all_values_empty"  # same rows in every run, but not one number among them
+                else:
+                    matched_keys.update((jf, h) for h in matched)
         summary.append({
             "json_file": jf, "pdf_file_name": info["pdf"], "country": info["country"], "group": group,
             "needs_check": "No" if group == "fully_match" else "Yes",
@@ -375,14 +386,16 @@ def main() -> None:
     def entries(sub: pd.DataFrame):
         return [{"json_file": r.json_file, "pdf_file_name": r.pdf_file_name, "country": r.country, "group": r.group,
                  "rows_differing": int(r.rows_differing)} for r in sub.itertuples()]
-    a = summary[summary["group"].isin(["partial_match", "table_found_differs", "last_actual_year_differs", "missing_in_run"])]
+    a = summary[summary["group"].isin(["partial_match", "all_values_empty", "table_found_differs", "last_actual_year_differs",
+                                       "missing_in_run"])]
     b = summary[summary["group"] == "no_table_in_all_runs"]
     c = summary[summary["group"] == "extraction_failed_in_all_runs"]
     write_json(out_dir / f"{ROUND}_check_disagreement_reports_{RUN_DATE}.json", {
         "meta": {**meta_common, "n_to_check": int(len(a) + len(b) + len(c)), "matched_rows_source_run": run_names[SOURCE_RUN_INDEX]},
         CATEGORY_A: {
             "description": "Reports where the runs disagree: some rows differ (partial_match), a different table_found or "
-                           "last_actual_year, or the report is missing from a run's CSV.",
+                           "last_actual_year, or the report is missing from a run's CSV; and reports whose runs agree "
+                           "but have no number at all (all_values_empty).",
             "count": int(len(a)), "reports": entries(a),
         },
         CATEGORY_B: {

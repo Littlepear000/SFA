@@ -23,7 +23,7 @@ and one started from a 0_run_*.py controller look the same:
     output/workflow/records/                       what each round version / gap fill run was started with
 
 A version of a round is the 8-digit date given when it is started (e.g. 20261113), as in the controllers.
-Jobs run one at a time, in a separate process (coverage_app/runner.py), so a long API run keeps going
+Jobs run one at a time, in a separate process (sfa_app/runner.py), so a long API run keeps going
 while you browse, and it can be stopped from the page.
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ if str(CODE_DIR) not in sys.path:
 import final_schema as fs  # noqa: E402
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
-from version import app_version  # noqa: E402  (coverage_app/version.py)
+from version import app_version  # noqa: E402  (sfa_app/version.py)
 
 VERSION_RE = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
 ROUNDS = ("round1", "round2")
@@ -307,7 +307,7 @@ def exit_code_text(rc) -> str:
 
 class Jobs:
     """One job at a time. A job is a folder under output/workflow/jobs/ (spec.json, job.json, status.json,
-    log.txt); its process is coverage_app/runner.py."""
+    log.txt); its process is sfa_app/runner.py."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -925,8 +925,8 @@ def hr_queue(batch: str, version: str) -> dict:
                       "group": r["group"], "rows_differing": toint(r.get("rows_differing")),
                       "lay_by_run": clean(r.get("last_actual_year_by_run")),
                       "status": rv.get("status") if rv else "todo", "saved_at": rv.get("saved_at") if rv else None})
-    order = {"partial_match": 0, "last_actual_year_differs": 1, "table_found_differs": 2, "missing_in_run": 3,
-             "no_table_in_all_runs": 4, "extraction_failed_in_all_runs": 5}
+    order = {"partial_match": 0, "all_values_empty": 1, "last_actual_year_differs": 2, "table_found_differs": 3,
+             "missing_in_run": 4, "no_table_in_all_runs": 5, "extraction_failed_in_all_runs": 6}
     items.sort(key=lambda x: (str(x["country"] or "").lower(), x["json_file"]))
     counts = {k: sum(1 for i in items if i["status"] == k) for k in ("todo", *REVIEW_STATUSES)}
     rows_csv = hr_rows_csv(batch, version)
@@ -1123,7 +1123,12 @@ def any_csv(path_or_name: str) -> Path:
 
 
 def panel_frame_at(path: Path) -> pd.DataFrame:
-    return cached(("panelf", str(path)), [path], lambda: read_csv(path))
+    def load():
+        df = read_csv(path)
+        if "country" in df.columns:  # older files may still hold raw spellings: show the panel's names
+            df["country"] = norm_countries(df)
+        return df
+    return cached(("panelf", str(path)), [path], load)
 
 
 def as_final(df: pd.DataFrame) -> pd.DataFrame:
@@ -1139,14 +1144,16 @@ def as_final(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def norm_countries(df: pd.DataFrame) -> pd.Series:
-    """One spelling per country, read like Gap Fill (4a) reads it: from the PDF file name
-    (<Country>_<YYYY-MM-DD>...), through code/core.py's normalize_country; the country column only when the
-    file name has no date. So the counts here match the gap map."""
+    """The panel's country name for each row: code/core.py's unify_countries (the one country-name step of the
+    whole project; list in code/countries.csv). So the counts here match the gap map and the Coverage tab."""
     import core
-    raw = df["pdf_file_name"].fillna("").str.extract(r"^(.*?)_\d{4}-\d{2}-\d{2}")[0]
-    raw = raw.where(raw.notna() & (raw != ""), df["country"])
-    uniq = {n: core.normalize_country(str(n).strip()) for n in raw.dropna().unique()}
-    return raw.map(uniq)
+    return core.unify_countries(df)
+
+
+def unlisted_countries(names) -> list:
+    """Country names (already normalized) that code/countries.csv does not list."""
+    import core
+    return sorted({str(n) for n in names if isinstance(n, str) and n.strip() and not core.is_listed_country(n)})
 
 
 def year_col(df: pd.DataFrame) -> str:
@@ -1161,6 +1168,7 @@ def panel_stats(df: pd.DataFrame) -> dict:
     by_origin = ({str(k): int(v) for k, v in df["update_origin"].fillna("").value_counts().items()}
                  if "update_origin" in df.columns else {})
     return {"by_origin": by_origin, "rows": int(len(df)), "reports": int(df["json_file"].nunique()), "countries": int(cn.nunique()),
+            "unlisted_countries": unlisted_countries(cn.dropna().unique()),
             "country_years": int(len(cy)), "by_source": {str(k): int(v) for k, v in df["source_round"].fillna("").value_counts().items()}}
 
 
@@ -1317,6 +1325,10 @@ def build_frame(body: dict):
                    "total": panel_stats(out) if len(out) else {"rows": 0}, "columns_ok": list(out.columns) == fs.FINAL_COLUMNS,
                    "n_columns": len(fs.FINAL_COLUMNS),
                    "base_legacy": bool(report["base"]) and report["base"].get("legacy", False)})
+    odd = report["total"].get("unlisted_countries") or []
+    if odd:
+        report["problems"].append(f"{len(odd)} country name(s) not in code/countries.csv, so each counts as an extra "
+                                  f"country: {', '.join(odd[:8])}. Add each as an alias of its country (or as a new row).")
     return out, report
 
 
@@ -1612,6 +1624,7 @@ def gap_write(body: dict) -> dict:
     if path.exists() and not body.get("overwrite"):
         raise UserError(f"{path.name} already exists. Tick 'overwrite' to write it again (e.g. after more gaps were filled).")
     out = pd.concat([base, new], ignore_index=True)[fs.PANEL_COLUMNS]
+    out["country"] = norm_countries(out)  # the panel's country names (code/countries.csv)
     out.to_csv(path, index=False, encoding="utf-8-sig")
     info = {"file": path.name, "written": now(), "from": src.name, "gap_rows": int(len(new)), "columns": "year (no last_actual_year)",
             "by_origin": {str(k): int(v) for k, v in out["update_origin"].fillna("").value_counts().items()},

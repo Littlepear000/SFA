@@ -94,8 +94,8 @@ th{ font-size:12px; color:var(--fg-2); }
     click a location to open it in your editor.</p>
 
   <div class="legend">
-    <span><i style="background:var(--l-browser)"></i>Browser: <code>coverage_app/static/</code></span>
-    <span><i style="background:var(--l-server)"></i>App server: <code>coverage_app/server.py</code></span>
+    <span><i style="background:var(--l-browser)"></i>Browser: <code>sfa_app/static/</code></span>
+    <span><i style="background:var(--l-server)"></i>App server: <code>sfa_app/server.py</code></span>
     <span><i style="background:var(--l-script)"></i>Python script: <code>code/check_coverage_database.py</code></span>
     <span><i style="background:var(--l-file)"></i>Files on disk</span>
   </div>
@@ -214,34 +214,34 @@ th{ font-size:12px; color:var(--fg-2); }
   <ol class="steps">
     <li class="step browser"><div class="dot">1</div><div class="card">
       <div class="head"><h3>The button</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/index.html" data-line="66"><span class="fn">&lt;button id="btn-generate"&gt;</span></div>
+      <div class="loc" data-file="sfa_app/static/index.html" data-line="66"><span class="fn">&lt;button id="btn-generate"&gt;</span></div>
       <p>Plain HTML. Next to it on the page: the Final CSV box (<code>in-csv</code>), the Staff reports folder
         (<code>in-pdf</code>), the subfolder chips and the Version stamp.</p>
     </div></li>
     <li class="step browser"><div class="dot">2</div><div class="card">
       <div class="head"><h3>Click handler: send the request</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="147"><span class="fn">$("btn-generate").addEventListener("click", …)</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="147"><span class="fn">$("btn-generate").addEventListener("click", …)</span></div>
       <p>Re-checks the paths (<code>inspectPaths()</code> → <code>POST /api/inspect</code>), collects the ticked
         subfolders, then posts <code>{final_csv, pdf_root, batches, stamp}</code> to <code>/api/generate</code>
         through <code>api()</code> (line 22, a small <code>fetch</code> wrapper). Then starts polling.</p>
     </div></li>
     <li class="step server"><div class="dot">3</div><div class="card">
       <div class="head"><h3>Server receives the POST</h3><span class="tag">App server</span></div>
-      <div class="loc" data-file="coverage_app/server.py" data-line="308"><span class="fn">Handler.do_POST()</span></div>
+      <div class="loc" data-file="sfa_app/server.py" data-line="308"><span class="fn">Handler.do_POST()</span></div>
       <p>Routes <code>/api/generate</code> to <code>start_job()</code>.</p>
     </div></li>
     <li class="step server"><div class="dot">4</div><div class="card">
       <div class="head"><h3>Check inputs, start a background thread</h3><span class="tag">App server</span></div>
-      <div class="loc" data-file="coverage_app/server.py" data-line="195"><span class="fn">start_job(body)</span></div>
+      <div class="loc" data-file="sfa_app/server.py" data-line="195"><span class="fn">start_job(body)</span></div>
       <p>Checks the CSV and folders exist, the stamp is valid, and no other run is going. Makes the stamp unique
         (<code>unique_stamp()</code>, line 93: adds <code>_2</code>, <code>_3</code> …), then starts
         <code>_run_job</code> in a thread and answers at once, so the page does not freeze.</p>
     </div></li>
     <li class="step server"><div class="dot">5</div><div class="card">
       <div class="head"><h3>The line that runs the Python code</h3><span class="tag">App server</span></div>
-      <div class="loc" data-file="coverage_app/server.py" data-line="184"><span class="fn">_run_job() → ccd.main(final_csv=…, pdf_root=…, out_dir=…, stamp=…, batches=…, progress=_progress)</span></div>
+      <div class="loc" data-file="sfa_app/server.py" data-line="184"><span class="fn">_run_job() → ccd.main(final_csv=…, pdf_root=…, out_dir=…, stamp=…, batches=…, progress=_progress)</span></div>
       <p><code>ccd</code> is <code>check_coverage_database</code>, imported at
-        <a class="inline" data-file="coverage_app/server.py" data-line="46">server.py:46</a>. Its printed output is captured
+        <a class="inline" data-file="sfa_app/server.py" data-line="46">server.py:46</a>. Its printed output is captured
         into the job log (<code>_LogWriter</code>), and <code>_progress()</code> (line 172) updates the progress bar.
         It is the same <code>main()</code> you get with <code>python code/check_coverage_database.py</code>.</p>
     </div></li>
@@ -278,7 +278,7 @@ th{ font-size:12px; color:var(--fg-2); }
     </div></li>
     <li class="step browser"><div class="dot">9</div><div class="card">
       <div class="head"><h3>Progress bar and version history</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="121"><span class="fn">pollJob() → GET /api/job</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="121"><span class="fn">pollJob() → GET /api/job</span></div>
       <p>Asks the server every second how far the run is (<code>setJobState()</code>, line 99, draws the bar).
         When done, <code>loadRuns()</code> (line 164 → <code>GET /api/runs</code> → <code>list_runs()</code> in server.py line 65)
         reloads the version list, which is simply every <code>coverage_database_*.xlsx</code> + <code>.json</code> in the folder.</p>
@@ -300,33 +300,33 @@ th{ font-size:12px; color:var(--fg-2); }
   <ol class="steps">
     <li class="step browser"><div class="dot">1</div><div class="card">
       <div class="head"><h3>Pick a version</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="207"><span class="fn">setActive(stamp)</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="207"><span class="fn">setActive(stamp)</span></div>
       <p>Runs when the Version dropdown changes (or on start). Requests <code>GET /api/runs/&lt;stamp&gt;/data</code>; the
         answer is kept in <code>S.data</code> and feeds both the Database and the Dashboard tab.</p>
     </div></li>
     <li class="step server"><div class="dot">2</div><div class="card">
       <div class="head"><h3>Route the request</h3><span class="tag">App server</span></div>
-      <div class="loc" data-file="coverage_app/server.py" data-line="271"><span class="fn">Handler.do_GET()</span></div>
+      <div class="loc" data-file="sfa_app/server.py" data-line="271"><span class="fn">Handler.do_GET()</span></div>
       <p>Finds the workbook for the stamp (<code>workbook_for()</code>, line 87) and calls <code>coverage_payload()</code>.</p>
     </div></li>
     <li class="step server"><div class="dot">3</div><div class="card">
       <div class="head"><h3>Read the saved workbook, send it compact</h3><span class="tag">App server</span></div>
-      <div class="loc" data-file="coverage_app/server.py" data-line="106"><span class="fn">coverage_payload(path)</span></div>
+      <div class="loc" data-file="sfa_app/server.py" data-line="106"><span class="fn">coverage_payload(path)</span></div>
       <p>Reads the sheets with pandas and sends, for 4,750 rows: the country and year of each row; per column a string of
         <code>1</code>/<code>0</code> (from Coverage); per indicator a string of source codes <code>1 2 3 g 0</code>
         (from Sources); per country its publication years (from Report years). No counting happens here.</p>
     </div></li>
     <li class="step browser"><div class="dot">4</div><div class="card">
       <div class="head"><h3>Indicator slicer and T+k switch</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="349"><span class="fn">setupSlicer()</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="370"><span class="fn">setSpan(k)</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="349"><span class="fn">setupSlicer()</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="370"><span class="fn">setSpan(k)</span></div>
       <p>Each change calls <code>drawChart()</code> again. The buttons themselves are in
-        <a class="inline" data-file="coverage_app/static/index.html" data-line="147">index.html:147</a>.</p>
+        <a class="inline" data-file="sfa_app/static/index.html" data-line="147">index.html:147</a>.</p>
     </div></li>
     <li class="step browser"><div class="dot">5</div><div class="card">
       <div class="head"><h3>The summary statistics</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="399"><span class="fn">yearBreakdown(ind, k)</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="383"><span class="fn">reportLookup()</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="399"><span class="fn">yearBreakdown(ind, k)</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="383"><span class="fn">reportLookup()</span></div>
       <ul>
         <li>Goes through all country-year rows once. For each year: <code>total</code>, and per source
           <code>r1 r2 r3 gf</code> from the source code of the chosen indicator; code <code>0</code> counts as
@@ -339,7 +339,7 @@ th{ font-size:12px; color:var(--fg-2); }
     </div></li>
     <li class="step browser"><div class="dot">6</div><div class="card">
       <div class="head"><h3>Draw it</h3><span class="tag">Browser</span></div>
-      <div class="loc" data-file="coverage_app/static/app.js" data-line="442"><span class="fn">drawChart()</span></div>
+      <div class="loc" data-file="sfa_app/static/app.js" data-line="442"><span class="fn">drawChart()</span></div>
       <p>The three numbers at the top (country-years, with data, coverage %), the stacked columns (SVG), the count above
         each column, the tooltip, the country list when a column is clicked, and the "Show the numbers" table, all from the
         rows of <code>yearBreakdown()</code>.</p>
@@ -350,14 +350,14 @@ th{ font-size:12px; color:var(--fg-2); }
   <div class="tw"><table>
     <thead><tr><th>File</th><th>Role</th><th>Key functions</th></tr></thead>
     <tbody>
-      <tr><td><a class="inline" data-file="coverage_app/start.command" data-line="1">coverage_app/start.command</a><br><a class="inline" data-file="coverage_app/start.bat" data-line="1">coverage_app/start.bat</a></td>
-        <td>Starts the app server (Mac / Windows)</td><td>runs <code>python coverage_app/server.py</code></td></tr>
-      <tr><td><a class="inline" data-file="coverage_app/static/index.html" data-line="1">coverage_app/static/index.html</a></td>
+      <tr><td><a class="inline" data-file="sfa_app/start.command" data-line="1">sfa_app/start.command</a><br><a class="inline" data-file="sfa_app/start.bat" data-line="1">sfa_app/start.bat</a></td>
+        <td>Starts the app server (Mac / Windows)</td><td>runs <code>python sfa_app/server.py</code></td></tr>
+      <tr><td><a class="inline" data-file="sfa_app/static/index.html" data-line="1">sfa_app/static/index.html</a></td>
         <td>Page layout: tabs, form, tables, chart area</td><td>—</td></tr>
-      <tr><td><a class="inline" data-file="coverage_app/static/app.js" data-line="1">coverage_app/static/app.js</a></td>
+      <tr><td><a class="inline" data-file="sfa_app/static/app.js" data-line="1">sfa_app/static/app.js</a></td>
         <td>Everything in the browser: buttons, Database table, <b>Dashboard counts and chart</b></td>
         <td><code>api</code>, click handler, <code>pollJob</code>, <code>setActive</code>, <code>yearBreakdown</code>, <code>drawChart</code></td></tr>
-      <tr><td><a class="inline" data-file="coverage_app/server.py" data-line="1">coverage_app/server.py</a></td>
+      <tr><td><a class="inline" data-file="sfa_app/server.py" data-line="1">sfa_app/server.py</a></td>
         <td>Local web server (127.0.0.1:8765): runs the script, lists versions, serves workbook data</td>
         <td><code>start_job</code>, <code>_run_job</code>, <code>list_runs</code>, <code>coverage_payload</code></td></tr>
       <tr><td><a class="inline" data-file="code/check_coverage_database.py" data-line="1">code/check_coverage_database.py</a></td>
@@ -371,7 +371,7 @@ th{ font-size:12px; color:var(--fg-2); }
 </main>
 <script>
 (function () {
-  // Project folder = two levels up from this page (…/SFA/coverage_app/how_it_works.html), so links work on any machine
+  // Project folder = two levels up from this page (…/SFA/sfa_app/how_it_works.html), so links work on any machine
   var path = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, "").replace(/\/[^/]*$/, "");
   if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);           // Windows: /C:/... -> C:/...
   var isFile = location.protocol === "file:";

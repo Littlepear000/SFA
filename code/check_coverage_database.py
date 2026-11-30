@@ -36,7 +36,7 @@ paths of the inputs (final CSV, PDF folder and batches), as a record of what the
 The workbook is OUT_DIR/coverage_database_<STAMP>.xlsx. STAMP is set in the settings (or --stamp);
 None = date and time of the run, YYYYMMDD_HHMM. Next to it, coverage_database_<STAMP>.json records the run (time, the
 final CSV's path / size / modified time / SHA-256, the PDF folder and batches); the coverage web app
-(coverage_app/) lists these records as its version history.
+(sfa_app/) lists these records as its version history.
 
 Read this before comparing columns
     - has_staff_report / has_dsa_table go by PUBLICATION year; the h* columns go by the year the value
@@ -76,7 +76,7 @@ if not (HERE / "core.py").exists() and (HERE / "code" / "core.py").exists():
     HERE = HERE / "code"
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-from core import ALL_HIERARCHIES, load_rows, normalize_country  # noqa: E402
+from core import ALL_HIERARCHIES, NOT_A_COUNTRY, country_key, load_rows, normalize_country, unify_countries  # noqa: E402
 
 # ---------------------------------------------------------------- newest final CSV
 FINAL_DIR = ROOT / "output" / "final"
@@ -105,35 +105,16 @@ INDICATORS = ["h5_other_identified_flows"]
 OUT_DIR = ROOT / "output" / "coverage"   # the workbook: OUT_DIR / coverage_database_<STAMP>.xlsx
 STAMP = None                             # e.g. "20261111_1203" or "final_v2"; None = date and time of the run (YYYYMMDD_HHMM)
 
-# Old or alternative names that normalize_country() does not merge -> the panel's name (lower case)
-EXTRA_ALIASES = {
-    "azerbaijan republic": "azerbaijan",
-    "islamic state of afghanistan": "afghanistan",
-    "socialist people's libyan arab jamahiriya": "libya",
-    "swaziland": "eswatini",
-    "federal republic of yugoslavia": "serbia and montenegro",
-    "hong kong special administrative region": "hong kong sar, china",   # file names without the China prefix
-    "macao special administrative region": "macao sar, china",
-    "bosnia & herzegovina": "bosnia and herzegovina",                    # "&" spelling (20261120 panel)
-    "democratic republic of são tomé and princípe": "são tomé and príncipe",  # accent on the wrong i
-    "yugoslav republic of macedonia": "north macedonia",                 # without "Former"
-}
-# File-name prefixes that are not one country (matched case-insensitively)
-NOT_A_COUNTRY = re.compile(
-    r"cluster|multi-country|central and eastern europe|euro area|monetary (?:community|union)|currency union", re.I)
+# Country names: core.py's normalize_country / country_key (list: code/countries.csv); NOT_A_COUNTRY marks
+# file-name prefixes that are regional or multi-country reports.
 # A staff-report file name: "<Country>_<YYYY-MM-DD>...pdf", e.g. "Haiti_2020-04-20_CR2020-123.pdf"
 NAME_RE = re.compile(r"^(?P<country>.+?)_(?P<year>\d{4})-\d{2}-\d{2}")
 
 
-def country_key(raw: str) -> str:
-    """One spelling per country, so different spellings in file names and in the final CSV match."""
-    key = normalize_country(str(raw).strip()).casefold()
-    return EXTRA_ALIASES.get(key, key)
-
-
 def panel_countries(final_csv: Path = FINAL_CSV) -> set:
     """The panel: every country in the final CSV (190)."""
-    names = pd.read_csv(final_csv, usecols=["country"], dtype=str)["country"].dropna().unique()
+    cols = [c for c in ("country", "pdf_file_name") if c in pd.read_csv(final_csv, nrows=0).columns]
+    names = unify_countries(pd.read_csv(final_csv, usecols=cols, dtype=str)).dropna().unique()
     return {country_key(n) for n in names}
 
 

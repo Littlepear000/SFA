@@ -1,6 +1,6 @@
 """The web app's version.
 
-One source: the first "## X.Y.Z — YYYY-MM-DD" heading of coverage_app/CHANGELOG.md. The page shows it
+One source: the first "## X.Y.Z — YYYY-MM-DD" heading of sfa_app/CHANGELOG.md. The page shows it
 (top left, click for the changelog), and every record the app writes (coverage run records, panel
 manifests, round run records) stores it as "app_version", so each output says which app built it.
 """

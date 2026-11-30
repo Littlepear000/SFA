@@ -43,6 +43,7 @@ import pandas as pd
 GROUP_LABELS = {
     "fully_match": "Fully match",
     "partial_match": "Partial match (table & year agree, some rows differ)",
+    "all_values_empty": "Runs agree, but every value is empty (no number in any run)",
     "table_found_differs": "table_found differs across runs",
     "last_actual_year_differs": "last_actual_year differs across runs",
     "missing_in_run": "Report missing from at least one run",

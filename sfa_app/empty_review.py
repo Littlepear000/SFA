@@ -1,0 +1,334 @@
+"""
+Empty-value review (temporary tool): fill in the line items of a panel CSV whose value is empty or not a number.
+
+Page: http://127.0.0.1:8765/empty_review.html (a page of its own; not linked from the app's tabs). It was made for the
+panel files built before Round 1 / Round 2 sent "all values empty" reports to Human Review (1c, app 0.10.0);
+once every panel file comes from that pipeline it is no longer needed, and this file, static/empty_review.html
+and static/empty_review.js can be deleted (plus the "ev/" routes in server.py).
+
+How it works
+    1. Load: a panel CSV (any file of the output folder, or any path). Every report-year (json_file + year)
+       with at least one line item whose value is blank or not a number is listed.
+    2. Review one at a time: the PDF on the left (the selected DSA pages of the batch if they are on this
+       computer, and the original PDF at the table's page), the line items on the right. Edit the values (and
+       labels / hierarchy ids), add or delete rows, then "Save" -- or "No change needed" when the blanks are
+       right as they are. Each answer is saved at once to output/workflow/empty_review/<file>/ so you can stop
+       and continue later.
+    3. Export: a new CSV, name and folder of your choice; the input file is never changed. In the new file
+       a report-year you changed has your rows (same columns as the input; top_category, level and
+       parent_label follow from the hierarchy id), and on all of its rows: update_origin = "new" (it was
+       "previous" for a report of the earlier database), source_round = "round3" (human review),
+       extraction_method = "human_review", gapfill_run blank, and a note in extraction_notes. Everything else is
+       copied as it is. A <name>_changes.csv next to it lists every value changed, added or removed.
+"""
+from __future__ import annotations
+
+import hashlib
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+import workflow as wf  # sets up the import path for code/ (core, final_schema)
+import core  # noqa: E402
+import final_schema as fs  # noqa: E402
+
+STATE_ROOT = wf.WF_DIR / "empty_review"
+STATUSES = ("edited", "checked")
+NOTE = "Values entered by hand in the empty-value review"
+
+
+# --------------------------------------------------------------------------- helpers
+def number(v):
+    """float, or None when the cell is blank or not a number."""
+    if v is None or (isinstance(v, float) and pd.isna(v)):
+        return None
+    s = str(v).strip().replace(",", "").replace("−", "-").replace("–", "-")
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def source(path: str) -> Path:
+    p = wf.proj_path(path)
+    if not str(path or "").strip():
+        raise wf.UserError("Pick a panel CSV first.")
+    if p.suffix.lower() != ".csv" or not p.is_file():
+        raise wf.UserError(f"Not a CSV file: {p}")
+    return p.resolve()
+
+
+def frame(p: Path) -> pd.DataFrame:
+    def load():
+        df = wf.read_csv(p)
+        need = {"json_file", "hierarchy_id", "value"}
+        if not need <= set(df.columns):
+            raise wf.UserError(f"{p.name} lacks the columns {sorted(need - set(df.columns))}; it is not a panel CSV.")
+        return df
+    return wf.cached(("evframe", str(p)), [p], load)
+
+
+def year_col(df: pd.DataFrame) -> str:
+    return "year" if "year" in df.columns else "last_actual_year"
+
+
+def key_of(jf, y) -> str:
+    return f"{jf}||{'' if y is None or (isinstance(y, float) and pd.isna(y)) else y}"
+
+
+def state_dir(p: Path) -> Path:
+    h = hashlib.sha1(str(p).encode("utf-8")).hexdigest()[:8]
+    return STATE_ROOT / f"{wf.safe_name(p.stem)}_{h}"
+
+
+def edit_path(p: Path, key: str) -> Path:
+    return state_dir(p) / "edits" / (wf.safe_name(key.replace("||", "__")) + ".json")
+
+
+def edits(p: Path) -> dict:
+    folder = state_dir(p) / "edits"
+    out = {}
+    for f in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        e = wf.read_json(f)
+        if e and e.get("key"):
+            out[e["key"]] = e
+    return out
+
+
+def report_rows(df: pd.DataFrame, key: str) -> pd.DataFrame:
+    jf, y = key.split("||", 1)
+    yc = year_col(df)
+    ys = df[yc].fillna("") if yc in df.columns else pd.Series("", index=df.index)
+    sub = df[(df["json_file"] == jf) & (ys == y)]
+    if sub.empty:
+        raise wf.UserError(f"{jf} ({y or 'no year'}) is not in this file.")
+    return sub
+
+
+def plain_rows(sub: pd.DataFrame) -> list:
+    return [{"hierarchy_id": wf.clean(r.get("hierarchy_id")) or "", "label_verbatim": wf.clean(r.get("label_verbatim")) or "",
+             "value": wf.clean(r.get("value")) or ""} for r in sub.to_dict("records")]
+
+
+def same_rows(a: list, b: list) -> bool:
+    def norm(rows):
+        out = []
+        for r in rows:
+            v = str(r.get("value") or "").strip()
+            n = number(v)
+            out.append((str(r.get("hierarchy_id") or "").strip(), str(r.get("label_verbatim") or "").strip(),
+                        n if n is not None else v.lower()))
+        return sorted(out, key=lambda t: fs.hid_sort_key(t[0]))
+    return norm(a) == norm(b)
+
+
+# --------------------------------------------------------------------------- the list
+def list_reports(path: str) -> dict:
+    p = source(path)
+    df = frame(p)
+    yc = year_col(df)
+    d = df.assign(_y=df[yc].fillna("") if yc in df.columns else "",
+                  _num=df["value"].map(number).notna(),
+                  _blank=df["value"].fillna("").str.strip() == "",
+                  _top=df["hierarchy_id"].fillna("").str.fullmatch(r"[1-6]"),
+                  _h56=df["hierarchy_id"].fillna("").str.match(r"^[56](?:\.|$)"),
+                  _h56top=df["hierarchy_id"].fillna("").isin(["5", "6"]),
+                  _country=core.unify_countries(df) if {"country", "pdf_file_name"} & set(df.columns) else "")
+    d["_bad"] = ~d["_num"]
+    ed = edits(p)
+    items = []
+    for (jf, y), g in d.groupby(["json_file", "_y"], sort=False):
+        if not g["_bad"].any():
+            continue
+        k = key_of(jf, y)
+        e = ed.get(k)
+        items.append({
+            "key": k, "json_file": jf, "year": y, "country": wf.clean(g["_country"].iloc[0]),
+            "pdf": wf.clean(g["pdf_file_name"].iloc[0]) if "pdf_file_name" in g else None,
+            "source_round": "/".join(sorted(set(g["source_round"].dropna()))) if "source_round" in g else "",
+            "update_origin": "/".join(sorted(set(g["update_origin"].dropna()))) if "update_origin" in g else "",
+            "n_rows": int(len(g)), "n_blank": int((g["_bad"] & g["_blank"]).sum()), "n_text": int((g["_bad"] & ~g["_blank"]).sum()),
+            "top_missing": bool((g["_bad"] & g["_top"]).any()), "all_missing": bool(g["_bad"].all()),
+            "h56_missing": bool((g["_bad"] & g["_h56"]).any()), "h56_top_missing": bool((g["_bad"] & g["_h56top"]).any()),
+            "status": e.get("status") if e else "todo", "saved_at": e.get("saved_at") if e else None,
+        })
+    items.sort(key=lambda x: (str(x["country"] or "").lower(), x["year"], x["json_file"]))
+    counts = {s: sum(1 for i in items if i["status"] == s) for s in ("todo", *STATUSES)}
+    stale = sorted(set(ed) - {i["key"] for i in items})  # saved answers for report-years that now have values
+    return {"path": str(p), "name": p.name, "year_col": yc, "n_rows_file": int(len(df)), "items": items, "counts": counts,
+            "has_update_origin": "update_origin" in df.columns, "saved_elsewhere": len(stale),
+            "state_dir": str(state_dir(p)), "default_export": str(p.with_name(f"{p.stem}_reviewed_{wf.stamp_now()}.csv"))}
+
+
+# --------------------------------------------------------------------------- one report-year
+def report_pdfs(pdf_name: str, page) -> list:
+    out = []
+    stem = Path(pdf_name or "").stem
+    if stem:
+        for d in core.discover_selected_pdf_dirs(wf.OUTPUT):
+            for f in sorted(d.glob(f"{wf.glob_escape(stem)}_*.pdf")):
+                out.append({"label": f"Selected pages · {d.parent.name} · {f.name[len(stem) + 1:]}", "path": str(f), "kind": "selected"})
+            if out:
+                break
+    orig = wf.find_original_pdf(pdf_name) if pdf_name else None
+    if orig:
+        pg = int(number(page)) if number(page) else None
+        out.append({"label": "Original PDF" + (f" · page {pg}" if pg else ""), "path": str(orig), "page": pg, "kind": "original"})
+    return out
+
+
+def item(path: str, key: str) -> dict:
+    p = source(path)
+    df = frame(p)
+    sub = report_rows(df, key)
+    first = sub.iloc[0]
+    meta_cols = ["json_file", "pdf_file_name", "country", "publication_date", "consultation_type", "report_title",
+                 "table_number", "table_title", "page_pdf", "page_printed", "actual_column_label", "source_round",
+                 "update_origin", "extraction_notes"]
+    meta = {c: wf.clean(first.get(c)) for c in meta_cols if c in sub.columns}
+    meta["country"] = wf.clean(core.unify_countries(sub.iloc[:1]).iloc[0]) if "country" in sub.columns else None
+    jf, y = key.split("||", 1)
+    rows = plain_rows(sub)
+    for r in rows:
+        r["bad"] = number(r["value"]) is None
+    return {"key": key, "json_file": jf, "year": y, "year_col": year_col(df), "meta": meta, "rows": rows,
+            "edit": wf.read_json(edit_path(p, key)), "pdfs": report_pdfs(meta.get("pdf_file_name"), meta.get("page_pdf")),
+            "top_categories": fs.TOP_BY_ID}
+
+
+def check_rows(rows_in: list) -> list:
+    rows, seen, problems = [], set(), []
+    for r in rows_in or []:
+        hid = str(r.get("hierarchy_id") or "").strip()
+        label = str(r.get("label_verbatim") or "").strip()
+        value = str(r.get("value") if r.get("value") is not None else "").strip()
+        if not hid and not label and not value:
+            continue
+        if not fs.HID_RE.match(hid):
+            problems.append(f"Hierarchy id '{hid}' is not valid (1-6, then .1, .2 ... e.g. 5.2).")
+            continue
+        if hid in seen:
+            problems.append(f"Hierarchy id {hid} appears twice.")
+        seen.add(hid)
+        if value and number(value) is None:
+            problems.append(f"{hid}: '{value}' is not a number (leave it empty if the table has no number there).")
+        rows.append({"hierarchy_id": hid, "label_verbatim": label, "value": value})
+    for r in rows:
+        parent = ".".join(r["hierarchy_id"].split(".")[:-1])
+        if parent and parent not in seen:
+            problems.append(f"{r['hierarchy_id']} has no parent row {parent}.")
+    if not rows:
+        problems.append("No line items left. (To leave the report as it is, use 'No change needed'.)")
+    if problems:
+        raise wf.UserError(" ".join(problems[:6]) + (" …" if len(problems) > 6 else ""))
+    return sorted(rows, key=lambda r: fs.hid_sort_key(r["hierarchy_id"]))
+
+
+def save(body: dict) -> dict:
+    p = source(body.get("path"))
+    key = str(body.get("key") or "")
+    sub = report_rows(frame(p), key)
+    original = plain_rows(sub)
+    target = edit_path(p, key)
+    if body.get("action") == "reset":
+        if target.exists():
+            target.unlink()
+        return {"status": "todo"}
+    if body.get("action") == "checked":
+        rows, status = original, "checked"
+    else:
+        rows = check_rows(body.get("rows"))
+        status = "checked" if same_rows(rows, original) else "edited"
+    jf, y = key.split("||", 1)
+    wf.write_json(target, {"key": key, "json_file": jf, "year": y, "source_csv": str(p), "status": status,
+                           "rows": rows, "original_rows": original, "note": str(body.get("note") or "").strip() or None,
+                           "saved_at": wf.now()})
+    return {"status": status}
+
+
+# --------------------------------------------------------------------------- export
+def export(body: dict) -> dict:
+    p = source(body.get("path"))
+    out = Path(str(body.get("out_path") or "").strip().strip('"'))
+    if not out.name:
+        raise wf.UserError("Enter the file name to export to.")
+    if not out.is_absolute():
+        out = p.parent / out
+    if out.suffix.lower() != ".csv":
+        out = out.with_name(out.name + ".csv")
+    if not out.parent.is_dir():
+        raise wf.UserError(f"The folder does not exist: {out.parent}")
+    if out.resolve() == p:
+        raise wf.UserError("Pick a new file name: the input file is never overwritten.")
+    if out.exists() and not body.get("overwrite"):
+        raise wf.UserError(f"{out.name} already exists there. Tick 'overwrite' or pick another name.")
+    df = frame(p).copy()
+    cols = list(df.columns)
+    yc = year_col(df)
+    df["_order"] = range(len(df))
+    changed = {k: e for k, e in edits(p).items() if e.get("status") == "edited"}
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    new_parts, drop_idx, log = [], [], []
+    for key, e in changed.items():
+        try:
+            sub = report_rows(df, key)
+        except wf.UserError:
+            continue  # the report-year is not in this file (any more)
+        if not same_rows(plain_rows(sub), e.get("original_rows") or []):
+            raise wf.UserError(f"{key.replace('||', ' / ')} changed in the input file since it was reviewed; "
+                               "review it again (Reset, then edit) before exporting.")
+        by_hid = {str(r["hierarchy_id"]): {k: wf.clean(v) for k, v in r.items()} for r in sub.to_dict("records")}
+        labels = {r["hierarchy_id"]: r["label_verbatim"] for r in e["rows"]}
+        template = {k: wf.clean(v) for k, v in sub.iloc[0].to_dict().items()}
+        base_order = float(sub["_order"].min())
+        origin_before = "/".join(sorted(set(sub["update_origin"].dropna()))) if "update_origin" in sub else ""
+        round_before = "/".join(sorted(set(sub["source_round"].dropna()))) if "source_round" in sub else ""
+        for i, r in enumerate(e["rows"]):
+            old = by_hid.get(r["hierarchy_id"])
+            row = dict(old if old else template)
+            row.update(fs.item_fields(r["hierarchy_id"], labels))
+            row.update(hierarchy_id=r["hierarchy_id"], label_verbatim=r["label_verbatim"] or None, value=r["value"] or None)
+            if "update_origin" in cols:
+                row["update_origin"] = "new"
+            # the values are now a person's reading of the table: a Round 3 (human review) row
+            row["source_round"] = "round3"
+            if "gapfill_run" in cols:
+                row["gapfill_run"] = None
+            if "extraction_method" in cols:
+                row["extraction_method"] = "human_review"
+            if "extraction_notes" in cols:
+                prev = str(row.get("extraction_notes") or "").strip()
+                note = f"{NOTE} ({stamp})" + (f": {e['note']}" if e.get("note") else "")
+                row["extraction_notes"] = note if not prev or prev.startswith(NOTE) else f"{prev} | {note}"
+            row["_order"] = base_order + (i + 1) / 10000
+            new_parts.append(row)
+            ov, nv = (old or {}).get("value"), r["value"] or None
+            if old is None or str(ov or "").strip() != str(nv or "").strip() or str(old.get("label_verbatim") or "").strip() != str(r["label_verbatim"] or "").strip():
+                log.append({"json_file": e["json_file"], yc: e["year"], "hierarchy_id": r["hierarchy_id"],
+                            "label_verbatim": r["label_verbatim"], "old_value": ov, "new_value": nv,
+                            "change": "added" if old is None else "edited", "update_origin_before": origin_before,
+                            "source_round_before": round_before})
+        kept = {r["hierarchy_id"] for r in e["rows"]}
+        for hid, old in by_hid.items():
+            if hid not in kept:
+                log.append({"json_file": e["json_file"], yc: e["year"], "hierarchy_id": hid, "label_verbatim": old.get("label_verbatim"),
+                            "old_value": old.get("value"), "new_value": None, "change": "removed", "update_origin_before": origin_before,
+                            "source_round_before": round_before})
+        drop_idx.extend(sub.index)
+    result = df.drop(index=drop_idx)
+    if new_parts:
+        result = pd.concat([result, pd.DataFrame(new_parts)], ignore_index=True)
+    result = result.sort_values("_order", kind="stable")[cols]
+    result.to_csv(out, index=False, encoding="utf-8-sig")
+    log_path = out.with_name(out.stem + "_changes.csv")
+    pd.DataFrame(log, columns=["json_file", yc, "hierarchy_id", "label_verbatim", "old_value", "new_value", "change",
+                               "update_origin_before", "source_round_before"]).to_csv(log_path, index=False, encoding="utf-8-sig")
+    info = {"file": str(out), "changes_file": str(log_path), "rows_in": int(len(df)), "rows_out": int(len(result)),
+            "report_years_changed": len({(r["json_file"], r[yc]) for r in log}), "values_changed": len(log),
+            "rows_set_to_new": int(len(new_parts)) if "update_origin" in cols else 0, "exported_at": wf.now(),
+            "source_csv": str(p)}
+    wf.write_json(state_dir(p) / "exports" / f"{wf.stamp_now()}.json", info)
+    return info
