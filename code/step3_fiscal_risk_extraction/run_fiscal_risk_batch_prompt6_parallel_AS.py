@@ -29,9 +29,9 @@ OUTPUT_SUBFOLDER = "batch_2023_2023_prompt6_1_run2"
 
 
 # Expected report filename format:
-# Country_YYYY-MM-DD.txt
+# Country_YYYY-MM-DD.txt  (YYYY = 19xx or 20xx; the package originally accepted 20xx only)
 FILENAME_PATTERN = re.compile(
-    r"^.+_(20\d{2})-\d{2}-\d{2}\.txt$",
+    r"^.+_((?:19|20)\d{2})-\d{2}-\d{2}\.txt$",
     re.IGNORECASE,
 )
 

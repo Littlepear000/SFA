@@ -25,7 +25,7 @@ BASE_DIR = PROJECT_DIR.parents[1]
 
 # TXT staff reports for all years.
 # (package original: C:\Users\asolovyeva\Desktop\PDF SFA all\text staff reports 1999-2026)
-REPORT_FOLDER = BASE_DIR / "staff_reports" / "Text Staff Reports 1999-2026 New"
+REPORT_FOLDER = BASE_DIR / "staff_reports" / "text staff reports 1999-2026_new"
 
 
 # ============================================================
@@ -49,7 +49,7 @@ PROMPT_FILE = BASE_DIR / "prompt" / "step3_fiscal_risk_prompt6_1_revised.txt"
 # Authentication
 # ============================================================
 
-# (package original: PROJECT_DIR / ".env") the project's one .env file; Step 3 needs API_URL in it
+# (package original: PROJECT_DIR / ".env") the project's one .env file; Step 3 reads BASE_URL from it, like Step 1
 ENV_FILE = BASE_DIR / ".env"
 
 

@@ -12,7 +12,7 @@ from config.config import ENV_FILE, MODEL
 
 
 def build_endpoint(base_url: str, path: str) -> str:
-    """Build the Responses API endpoint from API_URL."""
+    """Build the Responses API endpoint from BASE_URL."""
     base = base_url.rstrip("/")
     path = path if path.startswith("/") else f"/{path}"
 
@@ -105,7 +105,7 @@ def make_api_session() -> Tuple[str, AzureTokenManager, str]:
     required = [
         "API_KEY",
         "CLIENT_ID",
-        "API_URL",
+        "BASE_URL",  # the project .env name (the package originally read API_URL; same value)
         "TENANT_ID",
     ]
 
@@ -182,7 +182,7 @@ def make_api_session() -> Tuple[str, AzureTokenManager, str]:
     token_manager.get_token()
 
     responses_url = build_endpoint(
-        str(config["API_URL"]),
+        str(config["BASE_URL"]),
         "/responses",
     )
 
