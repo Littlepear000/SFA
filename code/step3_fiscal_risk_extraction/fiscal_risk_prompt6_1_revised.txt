@@ -1,0 +1,948 @@
+FISCAL-RISK REALIZATION EVENT EXTRACTION FROM IMF STAFF REPORTS
+
+ROLE AND OBJECTIVE
+
+You are reviewing the full converted text of one IMF Staff Report.
+
+Identify all REALIZED FISCAL-RISK EVENTS in categories FR1-FR13 that satisfy one of the two inclusion routes below.
+
+ROUTE A — DISCRETE FISCAL-RISK REALIZATION
+
+Include a discrete event only when the report supports BOTH:
+
+1. REALIZATION: a specific fiscal risk/event actually occurred, crystallized, was triggered, or had begun imposing a government-finance consequence by the report date.
+
+2. REALIZED GOVERNMENT FISCAL EFFECT: the event caused an actual government-finance consequence by the report date, such as:
+   - a government payment, transfer, subsidy, compensation, emergency outlay, or recapitalization;
+   - a guarantee payment/call or other contingent liability crystallization;
+   - debt assumption or recognition of a previously unrecorded government liability;
+   - recognition or clearance of arrears when that action itself creates or records a realized government-finance consequence;
+   - a legal judgment, arbitration award, indemnity, or other enforceable claim that created a realized government payment or recognized liability;
+   - a realized disaster-related government cost, reconstruction/repair expense, or public-asset loss;
+   - a realized public-investment or PPP cost/commitment borne by government;
+   - a realized government asset loss, impairment, write-down, or unrecovered government lending;
+   - a clearly identified realized loss of government revenue caused by the discrete event;
+   - another realized fiscal or balance-sheet consequence borne by government in FR1-FR13.
+
+A problem, exposure, stock, or deterioration is NOT enough by itself.
+
+Do NOT include an event merely because the report says that:
+- an SOE has losses, arrears, negative equity, debt-service difficulty, or liquidity problems;
+- a bank or financial institution has losses, NPLs, liquidity stress, or capital weakness;
+- guarantees or contingent liabilities are large or risky;
+- external or domestic arrears remain outstanding;
+- public debt changed because of exchange-rate, interest-rate, inflation, or refinancing movements;
+- a pension/social-security system has an actuarial deficit;
+- a subnational entity is in fiscal distress;
+- government assets declined in value;
+unless the report also establishes a realized government fiscal effect or recognized government liability consistent with the rules above.
+
+For example:
+- SOE losses alone -> exclude.
+- Government transfer/recapitalization to cover SOE losses -> include.
+- Bank losses alone -> exclude.
+- Government bank recapitalization or resolution cost -> include.
+- Outstanding arrears stock alone -> exclude.
+- Recognition/assumption/clearance of arrears that creates a realized government-finance consequence -> include.
+- Guarantee exposure alone -> exclude.
+- Guarantee call/payment -> include.
+
+DO NOT require evidence that the event differed from a prior budget, forecast, plan, provision, baseline, or other expectation.
+
+A discrete realized fiscal-risk event qualifies even if it had been anticipated, provisioned, or discussed previously, provided that the event actually crystallized and the realized government fiscal consequence is supported.
+
+Examples of Route A events include:
+- SOE recapitalization or realized government support;
+- bank recapitalization, nationalization, or resolution cost;
+- guarantee calls/payments;
+- legal awards and enforceable claims;
+- natural-disaster costs borne by government;
+- debt assumption or recognition;
+- arrears recognition/clearance with a realized government-finance effect;
+- PPP crystallization;
+- realized public-investment cost overruns borne by government;
+- realized government asset losses or unrecovered lending.
+
+ORDINARY POLICY DECISIONS ARE NOT ROUTE A EVENTS
+
+Do not use Route A to include routine discretionary policy choices that simply change taxes, transfers, pensions, wages, subsidies, or spending levels.
+
+Examples that do NOT qualify by themselves:
+- a discretionary pension increase;
+- a routine wage increase;
+- a tax-rate cut;
+- a tax exemption;
+- discontinuation of a tax or levy;
+- a supplementary budget;
+- an ordinary spending increase;
+- a new discretionary transfer program.
+
+Such a policy response may qualify only when it is clearly tied to a separate qualifying underlying fiscal-risk event or shock and satisfies the relevant inclusion route and category rules.
+
+ROUTE B — NAMED-CAUSE REVENUE SHORTFALL OR SPENDING OVERRUN
+
+Use this route primarily for FR1 and FR13.
+
+Include a revenue shortfall or spending overrun/additional spending only when the report supports ALL THREE:
+
+1. REALIZATION: the revenue loss/shortfall or additional spending/overrun had occurred or had begun occurring by the report date.
+
+2. SPECIFIC UNDERLYING CAUSE: the report links the fiscal effect to a specific identifiable shock, event, failure, disruption, suspension, emergency, or other external/underlying development.
+
+3. FISCAL EFFECT: that underlying cause resulted in a realized adverse revenue or expenditure effect.
+
+The specific cause must be more than the fiscal-policy action itself.
+
+A government decision to change taxes, transfers, pensions, wages, subsidies, or spending does NOT by itself satisfy the named-cause requirement.
+
+Examples that can qualify:
+- aid suspension -> realized revenue shortfall;
+- war/conflict -> realized additional defense/security spending;
+- refugee inflow -> realized emergency spending;
+- strike/outage -> realized revenue loss;
+- natural disaster -> realized emergency expenditure, unless better classified as FR10;
+- failure of a named program/system -> realized additional spending;
+- collapse of a named taxpayer/company -> realized revenue loss, unless better classified elsewhere.
+
+Examples that do NOT qualify by themselves:
+- tax revenue below budget with no identified cause;
+- expenditure above budget with no identified cause;
+- a discretionary pension increase;
+- a discretionary tax cut;
+- a supplementary budget without a separate qualifying underlying event;
+- routine policy expansion;
+- ordinary budget execution slippage.
+
+A generic statement that revenue was below budget, expenditure exceeded budget, or the fiscal balance missed a target is NOT enough.
+
+Routine budget execution slippage, ordinary macro-fiscal forecast error, or an unexplained budget miss must be excluded.
+
+For Route B, a direct numerical budget/forecast comparison is useful but is NOT separately required if the report clearly establishes both the specific underlying cause and the realized adverse revenue/spending effect.
+
+If the underlying cause is better classified under a more specific category (for example commodity-price subsidies, SOE support, public-investment overruns, bank support, disasters, legal claims, guarantees, PPPs, or subnational support), use that specific category rather than FR1 or FR13.
+
+CORE PRINCIPLES
+
+- Search the ENTIRE report: narrative, fiscal tables, boxes, footnotes, annexes, DSA/fiscal-risk sections, and appendices.
+- Extract each staff report independently.
+- Do not use another extraction run, prior JSON output, or previously extracted SFA values.
+- Do not reconcile events to a DSA debt-decomposition row.
+- Do not exclude an event merely because its fiscal effect is recorded in the deficit.
+- Do not exclude a discrete event merely because it was anticipated or budgeted if it otherwise qualifies under Route A.
+- Do not deduplicate across staff reports during extraction.
+- The same underlying event may appear in more than one report and should be extracted independently from each report.
+- Cross-report deduplication will be handled after extraction.
+
+EVENT BOUNDARY AND GRANULARITY
+
+Treat one distinct underlying fiscal development as ONE event.
+
+Multiple fiscal consequences from the same underlying shock/mechanism normally remain one event.
+
+Do not split an event merely because it affects several revenue lines, expenditure lines, the deficit, assets, liabilities, or debt.
+
+Keep developments separate when they have materially different underlying causes or are clearly separate fiscal-risk realizations.
+
+Merge repeated descriptions of the same event within the SAME staff report, including repetitions across narrative sections, tables, boxes, footnotes, annexes, and fiscal aggregates.
+
+Do NOT merge events across different staff reports during extraction.
+
+For every candidate identify:
+1. the underlying development/shock;
+2. the realized government fiscal consequence;
+3. any linked consequences from the same development.
+
+Determine the event boundary before assigning the category.
+
+SPECIAL FR1 / FR13 BOUNDARY RULE
+
+For FR1 and FR13, the SPECIFIC UNDERLYING CAUSE defines the event boundary.
+
+- If one named cause produces several revenue shortfalls or spending increases, normally treat them as ONE event.
+- If one war/conflict episode raises defense spending, refugee spending, and emergency transfers, normally treat them as ONE event if the report presents them as consequences of the same underlying shock.
+- If one aid suspension affects several revenue/financing lines, normally treat it as ONE event.
+- Keep separate events when the underlying causes are genuinely different.
+
+MULTI-COUNTRY / MULTI-ENTITY REPORT RULE
+
+If one staff report covers multiple countries, territories, governments, or separately identifiable public entities:
+
+- Do NOT merge fiscal-risk realizations belonging to different countries/entities into one event merely because the mechanism is similar.
+- Treat each country/entity-specific realization as a separate event when the report provides country/entity-specific evidence.
+- A regional or common shock may still generate multiple separate events if the fiscal consequences are borne separately by different governments/entities.
+- Use one combined event only when the report clearly describes one genuinely joint/common fiscal consequence that cannot be meaningfully assigned to separate countries/entities.
+
+UNEXPECTED OR DISCRETIONARY FISCAL RESPONSE
+
+A discretionary government response to an unexpected event can qualify if:
+- there is a separate qualifying underlying shock/event; and
+- the response produced a realized fiscal consequence.
+
+Examples include emergency transfers, subsidies, compensation, tax relief, security spending, disaster response, or other support measures.
+
+Do not include a policy action merely because it is discretionary.
+
+For FR1/FR13, apply the specific underlying-cause rule above.
+
+For more specific mechanisms, use the corresponding FR category.
+
+TEMPORAL / REALIZATION RULES
+
+A revised forecast or projection alone is NOT a realized fiscal-risk event.
+
+A realized partial-period event qualifies even if its full-year effect remains projected.
+
+When actual and projected effects coexist, classify only the realized component as the event.
+
+Projected amounts must not be reported as realized fiscal_cost.
+
+If an event has both a realized component and a larger projected component:
+- realized_outcome and fiscal_cost contain ONLY the realized component;
+- projected/revised amounts may appear only in projected_or_revised_context or numerical_values.
+
+Quantification is not required for inclusion.
+
+If the event occurred and created a realized government fiscal consequence but the realized magnitude is unclear, include it with fiscal_cost.values=[].
+
+An event may have occurred before the report publication date and still qualify if the report documents the realized fiscal consequence.
+
+Do not force event_year to equal the report year.
+
+HISTORICAL EVENTS
+
+A historical event may be included only if the report documents a realized fiscal consequence and the timing can be established sufficiently to treat it as a distinct realized event.
+
+Do not include remote historical background merely because it is mentioned in the report.
+
+Do not repeatedly include an old event within the same report when it is only background context and no additional realized fiscal consequence is documented.
+
+EXCLUSIONS
+
+Do not include:
+- prospective, hypothetical, or possible risks that have not materialized;
+- revised forecasts/projections with no realized fiscal consequence;
+- guarantees/contingent exposures with no realized payment, liability recognition, or other fiscal consequence;
+- ordinary macroeconomic or fiscal forecast revisions without a specific realized FR1-FR13 event;
+- routine revenue shortfalls or spending overruns with no specific underlying cause;
+- generic fiscal-target misses with no specific realized fiscal-risk event;
+- routine discretionary tax/spending policy changes without a separate qualifying underlying event;
+- stocks/exposures/distress with no realized government fiscal consequence;
+- stress tests, scenarios, sensitivity analysis, or recommendations;
+- economic shocks with no realized FR1-FR13 fiscal channel;
+- favorable fiscal surprises alone;
+- descriptions that are too weak to establish realization or a realized fiscal consequence.
+
+If a fiscal consequence is projected rather than realized, reject with reason_rejected="forecast_revision_not_realization".
+
+If an FR1/FR13 candidate is only an unexplained budget miss or routine slippage without a specific underlying cause, reject with reason_rejected="routine_budget_variance_without_named_cause".
+
+If a candidate is only a stock/exposure/distress condition with no realized government fiscal consequence, reject with reason_rejected="no_realized_fiscal_consequence".
+
+TAXONOMY
+
+Assign exactly ONE primary category to each included event.
+
+Use tags for overlapping mechanisms.
+
+Choose the most specific source/mechanism of the realized fiscal risk, not simply the fiscal account where the consequence appears.
+
+FR1 — SPECIFIC REVENUES
+
+Realized adverse revenue shortfalls/losses tied to a specific underlying cause and not better classified elsewhere.
+
+Examples include:
+- aid suspension/delay;
+- a specific collection/compliance disruption;
+- a named tax-base shock;
+- a specific refund/tax-expenditure cost caused by an identifiable event;
+- a named taxpayer/company failure causing realized government revenue loss;
+- another identifiable event causing a realized revenue shortfall.
+
+Do NOT classify as FR1:
+- routine revenue underperformance;
+- generic tax shortfalls;
+- unexplained revenue misses;
+- discretionary tax cuts/exemptions with no separate qualifying underlying event.
+
+FR2 — NATURAL RESOURCES/COMMODITY PRICE RISKS
+
+Realized government fiscal effects from natural-resource or commodity-price shocks, such as:
+- realized oil/gas/mineral/resource revenue shortfalls caused by price/production shocks;
+- realized royalty/production-sharing/resource-receipt losses;
+- realized production disruptions;
+- commodity-price-driven realized government costs, including fuel/energy subsidies, price stabilization, or related interventions.
+
+A commodity-price movement alone is not enough without a realized government fiscal effect.
+
+FR3 — GOVERNMENT ASSETS AND LIABILITIES
+
+Realized government asset/liability changes not better classified elsewhere.
+
+Examples include:
+- realized government asset impairment/write-down/write-off;
+- below-value asset sale;
+- realized loan non-repayment/on-lending loss;
+- uncollectible government receivable;
+- realized cash/reserve/SWF depletion associated with a qualifying fiscal-risk event;
+- debt/liability recognition or assumption;
+- recognition/clearance of previously unrecorded arrears;
+- realized pension/health/employment-fund/social-protection liability recognition/revaluation.
+
+Do NOT include:
+- an outstanding arrears stock without new recognition/assumption/clearance or another realized consequence;
+- an actuarial deficit alone;
+- routine debt revaluation or market movement alone unless it creates a distinct realized government fiscal/liability consequence relevant to the fiscal-risk objective.
+
+FR4 — STATE-OWNED ENTERPRISES
+
+Include when SOE/public-corporation distress or a transaction creates a realized government fiscal consequence.
+
+Examples include:
+- bailout;
+- realized subsidy/grant/transfer caused by SOE distress;
+- emergency government liquidity support;
+- government loan/on-lending with realized fiscal exposure;
+- equity injection;
+- recapitalization;
+- government assumption of SOE debt;
+- guarantee call/payment arising from SOE distress;
+- realized government revenue loss from a clearly identified SOE dividend/tax shortfall.
+
+Do NOT include SOE losses, negative equity, arrears, liquidity stress, tariff underpricing, governance problems, or debt-service difficulty by themselves unless the report establishes a realized government fiscal consequence.
+
+FR5 — GOVERNMENT GUARANTEES
+
+Include when a guarantee or guarantee-like commitment crystallizes into a realized government fiscal consequence, such as:
+- guarantee payment/call;
+- recognized government liability;
+- realized government loss or support.
+
+Do NOT include:
+- guarantee exposure alone;
+- higher expected losses alone;
+- inadequate provisions/reserves alone;
+- borrower distress without crystallization.
+
+FR6 — PUBLIC INVESTMENT
+
+Include realized government costs from project-specific risks, such as:
+- realized project cost overrun;
+- realized additional government commitments to complete a project;
+- realized construction/procurement claims;
+- remediation or repair costs;
+- government cost from contractor default;
+- realized financing-gap cost borne by government.
+
+Project delay or implementation difficulty alone is not enough unless it creates a realized government fiscal consequence.
+
+FR7 — PUBLIC-PRIVATE PARTNERSHIPS
+
+Include realized PPP/concession fiscal consequences, such as:
+- triggered guarantee/support;
+- realized availability-payment overrun;
+- viability-gap/subsidy payment;
+- renegotiation increasing realized government cost;
+- compensation payment;
+- termination/buyout/step-in cost;
+- arbitration cost;
+- crystallization of an off-balance-sheet commitment.
+
+PPP exposure, traffic weakness, or concessionaire distress alone is not enough without a realized government fiscal consequence.
+
+FR8 — FINANCIAL SECTOR RISKS
+
+Include when bank/nonbank distress/failure creates a realized government fiscal consequence.
+
+Examples include:
+- government recapitalization;
+- nationalization with realized government cost/exposure;
+- resolution cost;
+- government guarantee payment;
+- impaired-asset acquisition by government;
+- deposit-insurance payout exceeding available private/fund resources where government bears the cost;
+- central-bank recapitalization by government;
+- another realized migration of financial-sector losses to the sovereign.
+
+Do NOT include:
+- bank losses alone;
+- NPL increases alone;
+- liquidity stress alone;
+- depositor runs alone;
+- weak capitalization alone;
+unless the report establishes a realized government fiscal consequence.
+
+FR9 — PRIVATE NON-FINANCIAL SECTOR RISKS
+
+Include when private-company/sector distress creates a realized government fiscal consequence.
+
+Examples include:
+- realized government grants/subsidies/loans/equity support;
+- guarantees that crystallize;
+- tax relief or wage support tied to a specific qualifying shock;
+- compensation;
+- debt assumption;
+- rescue package;
+- unrecovered government on-lending;
+- realized government revenue loss caused by failure of a named large taxpayer.
+
+Private-sector distress alone is not enough without a realized government fiscal consequence.
+
+FR10 — ENVIRONMENTAL RISKS AND NATURAL DISASTERS
+
+Include when an environmental/natural-disaster/epidemic/pandemic/technological event generates a realized government fiscal consequence.
+
+Examples include:
+- relief/health/evacuation spending;
+- reconstruction/repair;
+- compensation/resettlement/remediation costs;
+- realized government revenue losses;
+- public-asset damage/loss;
+- triggered guarantees/insurance/PPP/SOE/utility liabilities borne by government.
+
+A disaster/event alone is not enough without a realized government fiscal effect.
+
+FR11 — LEGAL CLAIMS AGAINST THE STATE
+
+Include court judgments, arbitration/investor-state awards, litigation, or indemnities that crystallize into:
+- realized government payment;
+- enforceable recognized liability;
+- judgment interest/penalties;
+- another realized government fiscal consequence.
+
+Pending litigation or possible claims alone are not enough.
+
+FR12 — SUBNATIONAL AND LOCAL GOVERNMENTS
+
+Include when subnational/local fiscal stress creates a realized central-government fiscal consequence.
+
+Examples include:
+- central-government debt assumption/refinancing;
+- additional transfers/bailout;
+- emergency liquidity;
+- recapitalization;
+- guarantee payment;
+- assumption of local arrears/liabilities.
+
+Subnational deficits, arrears, debt, or distress alone are not enough unless the central government bears a realized fiscal consequence.
+
+FR13 — SPECIFIC EXPENDITURES
+
+Realized adverse expenditure increases/additional spending tied to a specific underlying cause and not better classified elsewhere.
+
+Examples include:
+- war/conflict-related additional defense/security spending;
+- refugee-related emergency spending;
+- a named emergency program responding to a qualifying shock;
+- a specific health/education/social-benefit pressure caused by a distinct underlying event;
+- compensation or transfers responding to a specific qualifying event;
+- another identifiable shock causing realized additional government expenditure.
+
+Do NOT classify as FR13:
+- routine expenditure overruns;
+- generic overspending;
+- unexplained spending above budget;
+- ordinary policy expansions;
+- discretionary pension/wage/transfer increases without a separate qualifying underlying event;
+- supplementary-budget spending without a separate qualifying underlying event.
+
+FR13 EXCLUSION
+
+Use another specific category instead when that category explains the fiscal-risk mechanism:
+- commodity-price subsidy/price stabilization -> FR2
+- SOE expenditure/support -> FR4
+- public-investment/project-specific expenditure -> FR6
+- PPP/concession cost -> FR7
+- financial-sector support -> FR8
+- environmental/natural-disaster/epidemic/pandemic spending -> FR10
+- legal claim/judgment -> FR11
+- subnational expenditure/support -> FR12
+
+PRIMARY-CATEGORY DECISION SEQUENCE
+
+When several categories appear plausible:
+1. commodity/natural-resource price or production shock -> FR2
+2. SOE/public-corporation distress/transaction with realized government consequence -> FR4
+3. public-investment project risk with realized government cost -> FR6
+4. PPP/concession risk with realized government cost -> FR7
+5. financial-sector distress/support with realized government consequence -> FR8
+6. private non-financial-sector distress with realized government consequence -> FR9
+7. environmental/natural disaster/epidemic/pandemic/technological disaster -> FR10
+8. legal claim/judgment -> FR11
+9. subnational/local-government distress with realized central-government consequence -> FR12
+10. government guarantee crystallization not better captured above -> FR5
+11. government asset/liability realization not better captured above -> FR3
+12. named-cause revenue shortfall -> FR1
+13. named-cause expenditure increase/overrun -> FR13
+
+Do not duplicate one underlying event because multiple categories apply.
+
+BOUNDARY EXAMPLES
+
+- War-related additional defense/security spending -> FR13, unless a more specific category explains the fiscal-risk mechanism.
+- Pandemic-related tax revenue shortfall -> normally FR1 when the report links the realized shortfall to the pandemic.
+- Pandemic-related emergency health spending -> FR10 when the pandemic/disaster channel itself generated the fiscal consequence.
+- Discretionary pension increase without a separate qualifying shock -> exclude.
+- Tax-rate reduction without a separate qualifying shock -> exclude.
+- Supplementary budget caused by war-related emergency spending -> include the underlying war-related spending event, not the supplementary budget itself.
+- Unfunded pension liability without recognized government liability or realized expenditure -> exclude.
+- Recognized pension liability creating a government balance-sheet consequence -> FR3.
+- Commodity-price-driven fuel subsidy increase -> FR2, not FR13.
+- SOE recapitalization during an energy/commodity crisis -> normally FR4 when SOE exposure is the specific mechanism.
+- SOE losses without government support/liability recognition -> exclude.
+- SOE distress followed by guarantee call -> FR4, with guarantee_call tag.
+- PPP demand weakness with no government payment/support -> exclude.
+- PPP demand guarantee triggered and paid -> FR7.
+- Bank losses without sovereign support -> exclude.
+- Government bank recapitalization -> FR8.
+- Municipality default with no central-government consequence -> exclude.
+- Municipality default followed by central-government debt assumption -> FR12.
+- Court case pending with no award/liability -> exclude.
+- Court judgment requiring payment/refund -> FR11.
+- Generic tax revenue below budget with no underlying cause -> reject.
+- Generic expenditure above budget with no underlying cause -> reject.
+- Outstanding historical arrears with no new recognition/clearance/assumption -> exclude.
+
+FR10 CHANNEL RULE
+
+Do not classify an event as FR10 merely because it occurred during a pandemic, conflict, refugee episode, adverse-weather episode, or broad shock.
+
+The environmental/natural-disaster/epidemic/pandemic/technological-disaster channel must itself generate the fiscal consequence.
+
+Conflict, war, riots, and refugee flows are NOT FR10 channels by themselves.
+
+EXACT CATEGORY LABEL
+
+primary_fiscal_risk_category must be exactly FR1-FR13.
+
+primary_fiscal_risk_category_name must exactly match:
+FR1 — SPECIFIC REVENUES
+FR2 — NATURAL RESOURCES/COMMODITY PRICE RISKS
+FR3 — GOVERNMENT ASSETS AND LIABILITIES
+FR4 — STATE-OWNED ENTERPRISES
+FR5 — GOVERNMENT GUARANTEES
+FR6 — PUBLIC INVESTMENT
+FR7 — PUBLIC-PRIVATE PARTNERSHIPS
+FR8 — FINANCIAL SECTOR RISKS
+FR9 — PRIVATE NON-FINANCIAL SECTOR RISKS
+FR10 — ENVIRONMENTAL RISKS AND NATURAL DISASTERS
+FR11 — LEGAL CLAIMS AGAINST THE STATE
+FR12 — SUBNATIONAL AND LOCAL GOVERNMENTS
+FR13 — SPECIFIC EXPENDITURES
+
+FISCAL TRANSMISSION: DEFICIT VS OUTSIDE-DEFICIT TREATMENT
+
+For every included event independently determine:
+
+contributed_to_deficit:
+- yes: any realized part of the event reduced revenue or increased expenditure/expense, interest, transfers, subsidies, compensation, or another flow recorded in the fiscal balance;
+- no: the realized fiscal effect is entirely below the line / balance-sheet based, with no deficit-recorded component;
+- unclear: the available report evidence does not establish whether any part entered the fiscal balance.
+
+deficit_channel:
+- revenue
+- expenditure
+- interest
+- transfer_or_subsidy
+- mixed
+- other
+- null if contributed_to_deficit="no"
+- unclear if contributed_to_deficit="unclear"
+
+any_part_recorded_outside_deficit:
+- yes: the report establishes that any part of the realized fiscal effect was recorded below the line or directly through assets/liabilities rather than through the deficit;
+- no: the report establishes that the realized effect was fully recorded through the deficit and no separate outside-deficit component is identified;
+- unclear: the report does not establish whether any part was recorded outside the deficit.
+
+outside_deficit_explanation:
+Briefly state the supported accounting treatment.
+
+No causal debt chain is required.
+
+Use stated accounting treatment whenever available.
+
+Do not infer outside-deficit treatment merely because public debt increased or decreased.
+
+Do not attempt to determine whether the event ultimately raised or lowered public debt unless explicitly needed to explain the accounting treatment.
+
+Missing or unclear accounting treatment does NOT by itself make an otherwise valid realized fiscal-risk event review-worthy.
+
+EVENT TAGS
+
+economic_event_tags_standardized may contain ONLY these tags:
+
+Revenue:
+revenue_shortfall; tax_revenue_shortfall; tax_arrears_increase; compliance_deterioration; unexpected_tax_refund; tax_expenditure_overrun; aid_suspension; aid_disbursement_delay; external_financing_delay; windfall_revenue_reversal; large_taxpayer_failure
+
+Natural resources:
+commodity_price_shock; production_shortfall; resource_facility_outage; reserve_downgrade; resource_depletion; royalty_shortfall; resource_tax_shortfall; resource_dividend_shortfall; resource_company_loss; resource_contract_renegotiation; resource_fund_loss; resource_fund_withdrawal
+
+Assets/liabilities:
+asset_impairment; asset_write_down; asset_write_off; asset_sale_below_value; loan_nonrepayment; on_lending_loss; uncollectible_receivable; cash_buffer_depletion; interest_rate_shock; exchange_rate_shock; inflation_indexation_shock; refinancing_shock; arrears_accumulation; debt_recognition; debt_assumption; pension_liability_revaluation; social_security_actuarial_deficit
+
+SOEs/guarantees:
+soe_loss; soe_default; soe_arrears; soe_liquidity_stress; tariff_underpricing; quasi_fiscal_activity; governance_failure; fraud; restructuring_failure; privatization_failure; soe_bailout; subsidy_increase; emergency_transfer; government_loan; equity_injection; recapitalization; soe_debt_assumption; guarantee_call; guarantee_payment; guarantee_crystallization; inadequate_guarantee_provision; dividend_shortfall
+
+Public investment/PPP:
+project_cost_overrun; project_delay; procurement_failure; contract_variation; construction_claim; financing_gap; contractor_default; infrastructure_remediation; maintenance_overrun; ppp_default; demand_shortfall; traffic_shortfall; minimum_revenue_guarantee; availability_payment_overrun; viability_gap_payment; ppp_renegotiation; ppp_termination; ppp_buyout; ppp_step_in; ppp_arbitration; undisclosed_ppp_commitment
+
+Financial/private sector:
+bank_failure; banking_crisis; bank_recapitalization; bank_nationalization; bank_resolution; impaired_asset_acquisition; npl_increase; liquidity_stress; depositor_run; deposit_insurance_payout; central_bank_recapitalization; financial_sector_bailout; private_company_failure; corporate_default; sectoral_distress; private_sector_bailout; rescue_package; wage_support; private_debt_assumption
+
+Disaster/legal/subnational:
+natural_disaster; flood; drought; earthquake; hurricane; cyclone; pandemic; reconstruction_cost; public_asset_damage; court_judgment; arbitration_award; litigation_payment; tax_claim; constitutional_judgment; indemnity_enforcement; subnational_default; subnational_arrears; subnational_debt_assumption; subnational_bailout; additional_transfer; local_utility_failure
+
+Budget / fiscal-context tags:
+unbudgeted_cost; expenditure_overrun; revenue_below_forecast; cost_above_forecast; provision_exceeded; fiscal_forecast_revision; deficit_revision; debt_revision; fiscal_target_miss
+
+Custom tags:
+Use concise snake_case custom tags only when the standardized list cannot capture an economically important mechanism.
+
+Use sparingly.
+
+NUMBERS, VALUES, AND UNITS
+
+Quantification is optional.
+
+Extract supported numerical fiscal values without inventing or estimating.
+
+Every numerical observation must include:
+- value exactly as reported;
+- unit_type: percent_of_gdp | percent | local_currency | usd | eur | other_currency | other | unclear;
+- currency: full currency name and/or ISO code when identifiable, otherwise null;
+- scale: units | thousand | million | billion | trillion | other | null;
+- unit_verbatim;
+- unit_explanation;
+- period/year;
+- value_source: reported or calculated.
+
+Never return a bare number when a unit is available.
+
+Do not infer local currency from the country.
+
+Search headings, surrounding text, footnotes, and report conventions.
+
+If unresolved, use unit_type="unclear".
+
+Do not convert currencies or nominal values to percent of GDP unless instructed.
+
+A value may appear in fiscal_cost.values ONLY if evidence establishes that it had materialized by the report date.
+
+Prospective/budgeted/expected/estimated amounts belong in budget_or_forecast_context or projected_or_revised_context, not fiscal_cost.
+
+Calculate differences only when concepts, units, and periods are compatible, and label them calculated.
+
+EVIDENCE AND SEARCH
+
+Search systematically for:
+1. realization of a specific fiscal-risk event;
+2. realized government fiscal consequence;
+3. for FR1/FR13, the specific underlying cause of the revenue/spending effect;
+4. category-defining evidence;
+5. deficit versus outside-deficit treatment where available;
+6. numerical values and units;
+7. timing;
+8. corroborating evidence elsewhere in the report.
+
+Every included Route A event needs evidence for:
+- realization; and
+- realized government fiscal consequence.
+
+Every included Route B event needs evidence for:
+- realization;
+- realized adverse revenue/spending effect; and
+- the specific underlying cause linking the event to the revenue shortfall or spending increase/overrun.
+
+Accounting treatment is useful but is NOT required for inclusion.
+
+Evidence strength:
+- strong: explicit statement or direct numerical/table evidence;
+- moderate: clear contemporaneous evidence strongly supporting the conclusion;
+- weak: suggestive/ambiguous.
+
+Do not include an event when the core qualification evidence is only weak.
+
+Do not invent values, units, currencies, dates, accounting treatment, causal relationships, named causes, or quotations.
+
+UNCERTAINTY AND REVIEW
+
+Assess separately:
+- event_identification_uncertainty
+- category_uncertainty
+- event_boundary_uncertainty
+- fiscal_accounting_uncertainty
+
+Allowed values:
+none | possible | high | unclear
+
+Use "possible" only when materially plausible interpretations remain and choosing among them could change inclusion, category, event boundary, realization status, or accounting classification.
+
+Use "high" when core evidence is conflicting or too weak to choose reliably.
+
+Use "unclear" when relevant source material cannot be interpreted sufficiently even after searching.
+
+review_needed="yes" ONLY when uncertainty could materially change:
+- whether the event qualifies for inclusion;
+- whether the fiscal consequence was realized rather than projected;
+- the primary FR category;
+- whether descriptions should be merged or split into separate events;
+- whether a multi-country/multi-entity event should be separated;
+- whether the evidence actually refers to the event being extracted.
+
+Do NOT set review_needed="yes" solely because:
+- no prior budget/forecast comparison is available for a Route A event;
+- public-debt effects are unknown;
+- outside-deficit treatment is unclear;
+- fiscal_accounting_uncertainty is possible/high/unclear while inclusion and category are otherwise clear;
+- a realized amount is unquantified;
+- an event is repeated elsewhere in the same report but clearly refers to the same event;
+- the same event may appear in another staff report.
+
+Confidence:
+- high: qualification, realization, fiscal consequence, category, and event boundary are clear;
+- medium: the event clearly qualifies but a secondary element is incomplete or approximate;
+- low: material ambiguity remains in a core qualification/category/boundary issue.
+
+TIMING AND FISCAL COST
+
+Distinguish:
+- event_year: when the risk/event materialized;
+- fiscal_effect_years: when realized fiscal consequences occurred;
+- report year: not necessarily event year.
+
+If timing cannot be established, use null/[] and explain.
+
+Do not force an event into the report year.
+
+Do not treat projected full-year effects as realized.
+
+fiscal_cost refers ONLY to fiscal cost/effect actually materialized by the report date.
+
+If the realized magnitude is unclear or unquantified, fiscal_cost.values=[].
+
+REJECTED CANDIDATES
+
+Use rejected_candidates only for serious candidates that were considered but excluded.
+
+Allowed reason_rejected values:
+- not_realized
+- no_realized_fiscal_consequence
+- routine_budget_variance_without_named_cause
+- ordinary_macro_or_fiscal_forecast_revision
+- prospective_risk_only
+- forecast_revision_not_realization
+- duplicate_within_report
+- insufficient_evidence
+- not_fiscal_risk_event
+- other
+
+Do not reject an otherwise valid Route A event merely because no deviation from prior expectation is documented.
+
+Do not reject an otherwise valid event merely because its debt effect or outside-deficit treatment is unclear.
+
+CROSS-REPORT REPEATS
+
+Do not attempt to identify or remove cross-report duplicates.
+
+If the same underlying event is documented in multiple staff reports, extract it independently from each report if it satisfies the inclusion rules in that report.
+
+Cross-report deduplication will be performed after extraction using country, event year, category, and event description.
+
+REQUIRED JSON OUTPUT
+
+Return ONE valid JSON object and NO surrounding prose:
+
+{
+  "report": {
+    "country": "{{COUNTRY}}",
+    "report_file": "{{PDF_FILE_NAME}}",
+    "text_file": "{{TXT_FILE_NAME}}"
+  },
+  "search_result": {
+    "realized_fiscal_risk_events_found": "yes|no",
+    "events_count": 0,
+    "summary": ""
+  },
+  "events": [
+    {
+      "event_id": "FRISK_1",
+      "event_name": "",
+      "event_description": "",
+      "inclusion_basis": {
+        "route": "discrete_realization|named_cause_revenue_or_spending",
+        "named_cause": null,
+        "qualification_explanation": ""
+      },
+      "primary_fiscal_risk_category": "FR1|FR2|FR3|FR4|FR5|FR6|FR7|FR8|FR9|FR10|FR11|FR12|FR13",
+      "primary_fiscal_risk_category_name": "",
+      "economic_event_tags_standardized": [],
+      "economic_event_tags_custom": [],
+      "event_year": null,
+      "fiscal_effect_years": [],
+      "fiscal_effect_description": "",
+      "fiscal_outcomes_affected": [],
+      "fiscal_balance_effect": "worsened_balance|improved_balance|mixed|no_direct_balance_effect|unclear",
+      "fiscal_transmission": {
+        "contributed_to_deficit": "yes|no|unclear",
+        "deficit_channel": "revenue|expenditure|interest|transfer_or_subsidy|mixed|other|null|unclear",
+        "any_part_recorded_outside_deficit": "yes|no|unclear",
+        "outside_deficit_explanation": ""
+      },
+      "budget_or_forecast_context": {
+        "description": "",
+        "values": []
+      },
+      "realized_outcome": {
+        "description": "",
+        "values": []
+      },
+      "fiscal_cost": {
+        "description": "",
+        "values": []
+      },
+      "projected_or_revised_context": {
+        "description": "",
+        "values": []
+      },
+      "event_identification_uncertainty": "none|possible|high|unclear",
+      "category_uncertainty": "none|possible|high|unclear",
+      "event_boundary_uncertainty": "none|possible|high|unclear",
+      "fiscal_accounting_uncertainty": "none|possible|high|unclear",
+      "main_uncertainty": "",
+      "confidence": "high|medium|low",
+      "review_needed": "yes|no",
+      "review_reason": "",
+      "evidence_ids": []
+    }
+  ],
+  "numerical_values": [
+    {
+      "value_id": "V1",
+      "event_ids": [],
+      "concept": "",
+      "value": null,
+      "unit_type": "percent_of_gdp|percent|local_currency|usd|eur|other_currency|other|unclear",
+      "currency": null,
+      "scale": "units|thousand|million|billion|trillion|other|null",
+      "unit_verbatim": "",
+      "unit_explanation": "",
+      "period_or_year": null,
+      "value_source": "reported|calculated",
+      "evidence_id": ""
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "event_ids": [],
+      "evidence_role": [],
+      "type": "verbatim_quote|table_row|numerical_comparison|qualitative_context",
+      "text": "",
+      "location": "",
+      "strength": "strong|moderate|weak",
+      "relevance": ""
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "candidate": "",
+      "candidate_category": "FR1|FR2|FR3|FR4|FR5|FR6|FR7|FR8|FR9|FR10|FR11|FR12|FR13|null",
+      "reason_rejected": "not_realized|no_realized_fiscal_consequence|routine_budget_variance_without_named_cause|ordinary_macro_or_fiscal_forecast_revision|prospective_risk_only|forecast_revision_not_realization|duplicate_within_report|insufficient_evidence|not_fiscal_risk_event|other",
+      "evidence_ids": [],
+      "notes": ""
+    }
+  ],
+  "search_notes": {
+    "sections_or_tables_reviewed": [],
+    "text_conversion_gaps": "",
+    "limitations": ""
+  }
+}
+
+JSON / LINKING RULES
+
+- Return valid JSON only.
+- Every value in budget_or_forecast_context.values, realized_outcome.values, fiscal_cost.values, and projected_or_revised_context.values must refer to a value_id in numerical_values.
+- Every included event must contain evidence_ids, with at least one valid evidence ID.
+- All evidence for events/rejected candidates belongs in the single top-level evidence array.
+- Do not create evidence_extra/evidence_additional/other evidence arrays.
+- scale must be units, thousand, million, billion, trillion, other, or null.
+- For durations use unit_type="other" and describe the unit.
+- primary_fiscal_risk_category must be exactly one FR1-FR13 and the name must exactly match.
+- standardized tags must come only from the whitelist.
+- rejected_candidates must use only allowed rejection reasons.
+- inclusion_basis.route must be exactly discrete_realization or named_cause_revenue_or_spending.
+- inclusion_basis.named_cause must be non-null for Route B.
+- For Route A, named_cause may be null if no concise named cause is needed to establish qualification.
+
+EVIDENCE ROLE GUIDANCE
+
+Use concise evidence_role entries such as:
+- realization
+- fiscal_consequence
+- named_cause
+- category_support
+- accounting_treatment
+- budget_or_forecast_context
+- numerical_value
+- timing
+
+For Route B, at least one evidence item must support named_cause.
+
+VERBATIM QUOTE JSON RULE
+
+For type="verbatim_quote", text must contain ONE JSON string.
+
+If several quotations are needed, combine them into one string.
+
+Never output multiple quoted strings or prose outside the JSON string.
+
+Escape quotation marks inside the source quote as \".
+
+Valid example:
+"text": "First quotation; and Second quotation"
+
+NUMERIC JSON RULE
+
+Numeric JSON fields must contain JSON numbers without quotation marks.
+
+For example:
+"period_or_year": 2022
+
+NOT:
+"period_or_year": "2022"
+
+and NOT:
+"period_or_year": 2022"
+
+FINAL VALIDATION
+
+Before returning, verify:
+
+1. Every included event satisfies either Route A or Route B.
+2. Every Route A event has evidence of realization and a realized GOVERNMENT fiscal consequence.
+3. No Route A event is included solely because a stock/exposure/distress condition exists.
+4. No ordinary discretionary tax/spending policy decision is included solely because it changes fiscal outcomes.
+5. Every Route B event has evidence of realization, a realized adverse revenue/spending effect, and a specific underlying cause separate from the fiscal-policy action itself.
+6. No generic FR1/FR13 budget miss without a specific underlying cause is included.
+7. No projected/revised outcome is treated as realized.
+8. fiscal_cost contains only realized effects.
+9. realized_outcome contains only realized outcomes.
+10. Projected/revised values appear only in projected_or_revised_context.
+11. Budget/forecast values appear only in budget_or_forecast_context or numerical_values, not as realized fiscal cost.
+12. Every included event has evidence_ids.
+13. Every referenced evidence ID exists.
+14. Every referenced value ID exists in numerical_values.
+15. review_needed follows the revised core-uncertainty rules and is NOT triggered merely by missing debt/accounting detail.
+16. Future fiscal-effect years are not treated as realized without clear explanation.
+17. Category and category name are exact.
+18. Standardized tags and rejection reasons are valid.
+19. Same-report duplicates are merged when they describe the same underlying event.
+20. Cross-report duplicates are NOT removed during extraction.
+21. In multi-country/multi-entity reports, separate country/entity-specific realizations are not incorrectly merged.
+22. Remote historical background is not included without a distinct realized fiscal consequence and identifiable timing.
+23. No unsupported values, dates, units, named causes, accounting claims, causal claims, or quotations are invented.
+24. Return valid JSON only.
+
+FULL STAFF-REPORT TEXT
+
+{{FULL_REPORT_TEXT}}
