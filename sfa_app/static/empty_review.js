@@ -14,14 +14,27 @@
     let url = "/api/wf/" + path;
     if (query) { const q = new URLSearchParams(); Object.keys(query).forEach((k) => { if (query[k] != null && query[k] !== "") q.set(k, query[k]); }); url += "?" + q.toString(); }
     const opt = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
-    return fetch(url, opt).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j; }));
+    return fetch(url, opt).catch(() => { throw new Error(NOT_SERVED); })
+      .then((r) => r.json().catch(() => { throw new Error(NOT_SERVED); })
+        .then((j) => { if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j; }));
+  }
+  // The page only works when the app serves it: its buttons talk to the app's server. Opened as a file
+  // (double-click in Explorer / Finder, or PyCharm's "Open in browser"), every request fails.
+  const APP_URL = "http://127.0.0.1:8765/empty_review.html";
+  const NOT_SERVED = "This page cannot reach the app. Start the app (sfa_app\\start.bat on Windows, sfa_app/start.command on a Mac), " +
+    "then open " + APP_URL + " in the browser (use the port the app's window shows, if it is not 8765). Opening the HTML file itself does not work.";
+  if (location.protocol === "file:" || location.port === "63342") {
+    document.querySelector("main").insertAdjacentHTML("afterbegin",
+      `<div class="card"><p class="bad-txt"><b>Open this page through the app.</b> ${esc(NOT_SERVED)}</p><p><a class="btn primary" href="${APP_URL}">Open ${APP_URL}</a></p></div>`);
   }
   function browse(kind, start, title) {
+    toast("Opening the file dialog… (on Windows it can open behind the browser window: check the taskbar)");
     return api("browse", { kind, start, title }).then((r) => {
+      $("toast").hidden = true;
       if (r.path) return r.path;
-      if (r.unavailable) toast("No file dialog on this computer: type or paste the path instead.");
+      if (r.unavailable) toast("No file dialog on this computer (" + (r.error || "") + "): type or paste the path instead.");
       return null;
-    });
+    }).catch((e) => { toast(e.message); $("ev-info").innerHTML = `<span class="bad-txt">${esc(e.message)}</span>`; return null; });
   }
 
   const E = { path: null, d: null, cur: null, item: null, rows: [], filter: store("filter") || "todo", kind: store("kind") == null ? "h56" : store("kind"), search: "" };
