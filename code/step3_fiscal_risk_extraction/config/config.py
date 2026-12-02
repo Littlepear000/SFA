@@ -13,15 +13,19 @@ API_DIR = PROJECT_DIR / "api"
 CONFIG_DIR = PROJECT_DIR / "config"
 PROCESSING_DIR = PROJECT_DIR / "processing"
 
+# The SFA project folder (this package sits in <SFA>/code/step3_fiscal_risk_extraction/).
+# The prompt, the .env file, the TXT staff reports and the output follow the project's own layout.
+# code/0_run_step3_fiscal_risk.py sets these same values when it runs the package.
+BASE_DIR = PROJECT_DIR.parents[1]
+
 
 # ============================================================
 # Input data
 # ============================================================
 
 # TXT staff reports for all years.
-REPORT_FOLDER = Path(
-    r"C:\Users\asolovyeva\Desktop\PDF SFA all\text staff reports 1999-2026"
-)
+# (package original: C:\Users\asolovyeva\Desktop\PDF SFA all\text staff reports 1999-2026)
+REPORT_FOLDER = BASE_DIR / "staff_reports" / "Text Staff Reports 1999-2026 New"
 
 
 # ============================================================
@@ -29,23 +33,24 @@ REPORT_FOLDER = Path(
 # ============================================================
 
 # Individual run folders will be created underneath STEP 3.
-OUTPUT_FOLDER = Path(
-    r"C:\Users\asolovyeva\Desktop\PDF SFA all\STEP 3"
-)
+# (package original: C:\Users\asolovyeva\Desktop\PDF SFA all\STEP 3)
+OUTPUT_FOLDER = BASE_DIR / "output" / "step3_fiscal_risk"
 
 
 # ============================================================
 # Prompt
 # ============================================================
 
-PROMPT_FILE = PROJECT_DIR / "fiscal_risk_prompt6_1_revised.txt"
+# (package original: PROJECT_DIR / "fiscal_risk_prompt6_1_revised.txt"; same file, moved to prompt/)
+PROMPT_FILE = BASE_DIR / "prompt" / "step3_fiscal_risk_prompt6_1_revised.txt"
 
 
 # ============================================================
 # Authentication
 # ============================================================
 
-ENV_FILE = PROJECT_DIR / ".env"
+# (package original: PROJECT_DIR / ".env") the project's one .env file; Step 3 needs API_URL in it
+ENV_FILE = BASE_DIR / ".env"
 
 
 # ============================================================
