@@ -2,6 +2,11 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.11.0 — 2026-12-03
+
+- **Added**: Empty-value review, **working on it together**: an *Answers folder* on the page (empty = this computer; or a folder shared with colleagues, e.g. OneDrive / Teams). One CSV's answers are found by the file's content, not its name or path, so copies of the same CSV on different computers share them. *Your name* is saved with each answer and shown in the list. *My part* splits the list by the first letter of the country name at the letter that makes the two parts most even (it can be moved). *Refresh* shows what others saved. Two different answers for one report-year are flagged ("Two answers" filter), saving over someone else's answer asks first, and Export asks before using the latest of two answers. *Copy my answers from this computer* moves answers saved locally into the shared folder.
+- **Added**: Empty-value review, **Drop**: leaves every row of a report-year out of the exported file (listed as `dropped` in the changes file); *Undo the answer* takes it back.
+
 ## 0.10.1 — 2026-12-03
 
 - **Changed**: Empty-value review: a **Year** field for each report-year (required to save; filled in from the file when it has one). The export writes it to the file's year column, gives every edited report-year the same report fields as a Human Review (Round 3) row (table_found True, validation status human_review, the runs' year-selection fields blank; actual_column_label = the new year when it changed), and writes the whole file in the panel database's own layout (PANEL_COLUMNS with `year`, or FINAL_COLUMNS with `last_actual_year` before Gap Fill), with the country names of `code/countries.csv`. The export result shows the layout and any problem the layout check finds; the changes list has a `year_before` column.

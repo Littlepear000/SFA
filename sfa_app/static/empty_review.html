@@ -17,6 +17,9 @@
   .ev-export input[type=text] { width: 100%; }
   .st-edited { background: var(--ok, #2e7d32); }
   .st-checked { background: #7a8aa0; }
+  .st-dropped { background: #c62828; }
+  .ev-part { display: flex; flex-wrap: wrap; gap: .35rem .5rem; align-items: center; margin: .4rem 0; }
+  .ev-part select { max-width: 100%; }
   .ev-result { margin-top: .6rem; }
   .row-h56 td:first-child { box-shadow: inset 3px 0 0 #c62828; }
   #ev-table .in-lbl { width: 100%; min-width: 10rem; }
@@ -39,15 +42,22 @@
 <main class="page">
   <div class="card">
     <h2>1 · Panel CSV</h2>
-    <p class="muted small-txt">Every report-year (report + year) with at least one line item whose value is empty or not a number is listed below. Your answers are saved as you go, so you can stop and come back; the file itself is not changed until you export a new one (step 3).</p>
+    <p class="muted small-txt">Every report-year (report + year) with at least one line item whose value is empty or not a number is listed below. Your answers are saved as you go, so you can stop and come back; the file itself is not changed until you export a new one (step 3). To share the work: put the CSV in a shared folder (OneDrive / Teams), everyone loads that copy and picks the same shared folder as Answers folder, and each takes a part of the list (by country name).</p>
     <div class="ev-load">
       <label for="ev-pick">From the output folder</label>
       <select id="ev-pick"><option value="">Loading…</option></select>
       <span></span><span></span>
       <label for="ev-path">Or any file</label>
-      <input type="text" id="ev-path" spellcheck="false" placeholder="path to a panel CSV">
+      <input type="text" id="ev-path" spellcheck="false" placeholder="path to a panel CSV (to work together: the copy in the shared folder)">
       <button class="btn small" id="ev-browse" type="button">Browse…</button>
       <button class="btn primary" id="ev-open" type="button">Load</button>
+      <label for="ev-ans">Answers folder</label>
+      <input type="text" id="ev-ans" spellcheck="false" placeholder="empty = this computer only; to work together: a folder shared with colleagues (OneDrive / Teams)">
+      <button class="btn small" id="ev-ansdir" type="button">Choose folder…</button>
+      <button class="btn small" id="ev-anslocal" type="button">This computer</button>
+      <label for="ev-me">Your name</label>
+      <input type="text" id="ev-me" spellcheck="false" placeholder="shown next to your answers, e.g. Shelley">
+      <span></span><span></span>
     </div>
     <div class="field-status muted" id="ev-info"></div>
   </div>
@@ -56,7 +66,7 @@
     <aside class="card hr-queue">
       <div class="hr-prog" id="ev-prog"></div>
       <div class="hr-filters">
-        <select id="ev-filter"><option value="todo">To do</option><option value="all">All</option><option value="edited">Edited</option><option value="checked">No change needed</option></select>
+        <select id="ev-filter"><option value="todo">To do</option><option value="all">All</option><option value="edited">Edited</option><option value="checked">No change needed</option><option value="dropped">Dropped</option><option value="conflict">Two answers</option></select>
         <input type="search" id="ev-search" placeholder="Search country" autocomplete="off">
       </div>
       <select id="ev-kind" aria-label="Which report-years">
@@ -69,6 +79,11 @@
         <option value="previous">update_origin = previous</option>
         <option value="new">update_origin = new</option>
       </select>
+      <div class="ev-part">
+        <select id="ev-part" aria-label="My part"></select>
+        <label class="small-txt muted">split at <select id="ev-split" aria-label="First letter of part 2"></select></label>
+        <button class="btn small" id="ev-refresh" type="button" title="Show the answers others saved since you loaded the file">↻ Refresh</button>
+      </div>
       <ul class="hr-list" id="ev-list"></ul>
     </aside>
     <section class="card hr-main" id="ev-main"><p class="muted">Pick a report on the left.</p></section>
@@ -82,7 +97,8 @@
       <input type="text" id="ev-out" spellcheck="false">
       <button class="btn small" id="ev-outdir" type="button">Choose folder…</button>
       <span></span>
-      <label class="check small-txt"><input type="checkbox" id="ev-over"> Overwrite if the file exists</label>
+      <div><label class="check small-txt"><input type="checkbox" id="ev-over"> Overwrite if the file exists</label>
+        <label class="check small-txt"><input type="checkbox" id="ev-ign"> Export anyway when a report-year has two answers (the latest is used)</label></div>
       <button class="btn primary" id="ev-export" type="button">Export</button>
     </div>
     <div class="ev-result" id="ev-result"></div>

@@ -30,7 +30,7 @@ Workflow and Panel database (see workflow.py; every path starts with /api/wf/)
     GET  output (the output folder's files) | output/data?name=&country=&year=&source=&top_only=&page= | output/download?name=
     GET  gap | gap/<stamp> | pdf?path= | ls?path=
     POST settings | run/round1 | run/round2 | run/resume/<round> {version} | run/gap_identify | run/gap_fill | job/stop
-    GET  ev/list?path= | ev/item?path=&key=     POST ev/save | ev/export   (empty-value review, temporary)
+    GET  ev/list?path= | ev/item?path=&key=     POST ev/save | ev/export | ev/copy_local   (empty-value review, temporary)
     POST hr/<version>/save | build/preview | build/write | gap/write | browse {kind: dir|file, start, title}
 """
 from __future__ import annotations
@@ -347,8 +347,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if route in ("ev/list", "ev/item"):  # the empty-value review (temporary; empty_review.py)
                     import empty_review as ev
                     if route == "ev/list":
-                        return self._json(HTTPStatus.OK, ev.list_reports(q.get("path", "")))
-                    return self._json(HTTPStatus.OK, ev.item(q.get("path", ""), q.get("key", "")))
+                        return self._json(HTTPStatus.OK, ev.list_reports(q.get("path", ""), q.get("answers")))
+                    return self._json(HTTPStatus.OK, ev.item(q.get("path", ""), q.get("key", ""), q.get("answers")))
                 if route == "output":
                     return self._json(HTTPStatus.OK, wf.output_info())
                 if route == "output/data":
@@ -395,9 +395,10 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json(HTTPStatus.OK, wf.build_write(body))
                 if route == "gap/write":
                     return self._json(HTTPStatus.OK, wf.gap_write(body))
-                if route in ("ev/save", "ev/export"):
+                if route in ("ev/save", "ev/export", "ev/copy_local"):
                     import empty_review as ev
-                    return self._json(HTTPStatus.OK, ev.save(body) if route == "ev/save" else ev.export(body))
+                    fn = {"ev/save": ev.save, "ev/export": ev.export, "ev/copy_local": ev.copy_local}[route]
+                    return self._json(HTTPStatus.OK, fn(body))
                 if route == "browse":
                     return self._json(HTTPStatus.OK, wf.browse_native(body.get("kind") or "dir", body.get("start"), body.get("title")))
             return self._json(HTTPStatus.NOT_FOUND, {"error": f"unknown endpoint {method} /api/wf/{route}"})
