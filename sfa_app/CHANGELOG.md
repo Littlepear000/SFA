@@ -2,6 +2,10 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.10.1 — 2026-12-03
+
+- **Changed**: Empty-value review: a **Year** field for each report-year (required to save; filled in from the file when it has one). The export writes it to the file's year column, gives every edited report-year the same report fields as a Human Review (Round 3) row (table_found True, validation status human_review, the runs' year-selection fields blank; actual_column_label = the new year when it changed), and writes the whole file in the panel database's own layout (PANEL_COLUMNS with `year`, or FINAL_COLUMNS with `last_actual_year` before Gap Fill), with the country names of `code/countries.csv`. The export result shows the layout and any problem the layout check finds; the changes list has a `year_before` column.
+
 ## 0.10.0 — 2026-11-30
 
 - **Added**: Round 1 / Round 2 check (1c) has a new group, **All values empty** (`all_values_empty`): the runs agree (table found, same year, same rows) but no line item has a number in any run. Before, such a report counted as fully matched and went into the panel with blank values. Now it is not ready for the panel: Round 2 reads it again (it is in "the runs disagree" list) and Human Review shows it, with its own filter. Applies to checks run from now on.

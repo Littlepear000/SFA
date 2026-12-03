@@ -129,6 +129,10 @@
             : `<div class="pdf-missing"><b>PDF not found on this computer</b><p class="muted">${esc(m.pdf_file_name || "")}<br>The page looks in the selected pages of the batches' runs, the PDF folder and the staff reports root folder (Settings).</p></div>`}
         </div>
         <div class="hr-form">
+          <div class="lay-row">
+            <label>Year <input id="ev-year" type="text" value="${esc(ed.year_new || x.year || "")}" maxlength="4" inputmode="numeric" spellcheck="false" placeholder="e.g. 2019" style="width:6rem"></label>
+            <span class="muted small-txt">The year the values are for (${esc(x.year_col)}). In the file: <b>${esc(x.year || "none")}</b>. For a fiscal year such as 2018/19 enter its end year, 2019.</span>
+          </div>
           <div class="table-wrap hr-table-wrap"><table class="grid hr-table" id="ev-table">
             <thead><tr><th>ID</th><th>Line item</th><th class="num">In the file</th><th class="num">Value</th><th></th></tr></thead>
             <tbody></tbody></table></div>
@@ -182,7 +186,7 @@
   }
   function save(action) {
     readRows();
-    const body = { path: E.path, key: E.cur, action, note: $("ev-note").value.trim(),
+    const body = { path: E.path, key: E.cur, action, note: $("ev-note").value.trim(), year: $("ev-year").value.trim(),
       rows: E.rows.filter((r) => !r.dropped).map((r) => ({ hierarchy_id: r.hierarchy_id, label_verbatim: r.label_verbatim, value: r.value })) };
     $("ev-msg").textContent = "";
     api("ev/save", body).then((res) => {
@@ -211,7 +215,8 @@
     api("ev/export", { path: E.path, out_path: $("ev-out").value.trim(), overwrite: $("ev-over").checked }).then((r) => {
       $("ev-result").innerHTML = `<div class="ok-txt"><b>Written:</b> ${esc(r.file)}</div>
         <div class="small-txt">${fmtN(r.report_years_changed)} report-year(s) changed · ${fmtN(r.values_changed)} value(s) changed, added or removed · ${fmtN(r.rows_set_to_new)} row(s) set to update_origin = new · ${fmtN(r.rows_out)} rows (input: ${fmtN(r.rows_in)})</div>
-        <div class="small-txt muted">List of changes: ${esc(r.changes_file)}</div>`;
+        <div class="small-txt muted">Layout: ${esc(r.layout)}, ${fmtN(r.n_columns)} columns${(r.columns_dropped || []).length ? ` (left out, not panel columns: ${esc(r.columns_dropped.join(", "))})` : ""} · list of changes: ${esc(r.changes_file)}</div>
+        ${(r.problems || []).length ? `<div class="small-txt warn-txt">Check: ${esc(r.problems.join(" · "))}</div>` : ""}`;
     }).catch((e) => { $("ev-result").innerHTML = `<span class="bad-txt">${esc(e.message)}</span>`; });
   });
 })();

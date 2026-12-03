@@ -18,7 +18,10 @@ How it works
        a report-year you changed has your rows (same columns as the input; top_category, level and
        parent_label follow from the hierarchy id), and on all of its rows: update_origin = "new" (it was
        "previous" for a report of the earlier database), source_round = "round3" (human review),
-       extraction_method = "human_review", gapfill_run blank, and a note in extraction_notes. Everything else is
+       extraction_method = "human_review", gapfill_run blank, the year you entered (in the file's year column),
+       the Round 3 report fields (table_found True, validation status human_review, the run's year-selection
+       fields blank), and a note in extraction_notes. The new file is written in the panel database's own
+       layout (final_schema: PANEL_COLUMNS with "year", or FINAL_COLUMNS with last_actual_year before Gap Fill). Everything else is
        copied as it is. A <name>_changes.csv next to it lists every value changed, added or removed.
 """
 from __future__ import annotations
@@ -227,6 +230,16 @@ def check_rows(rows_in: list) -> list:
     return sorted(rows, key=lambda r: fs.hid_sort_key(r["hierarchy_id"]))
 
 
+def check_year(v) -> str:
+    """The year the values are for: four digits (a fiscal-year label such as 2012/13 is entered as its end year)."""
+    y = str(v if v is not None else "").strip()
+    if not y:
+        raise wf.UserError("Enter the year the values are for.")
+    if not (y.isdigit() and len(y) == 4 and 1980 <= int(y) <= 2035):
+        raise wf.UserError(f"Year '{y}' is not a year: enter four digits, e.g. 2019 (for 2018/19 enter 2019).")
+    return y
+
+
 def save(body: dict) -> dict:
     p = source(body.get("path"))
     key = str(body.get("key") or "")
@@ -237,13 +250,14 @@ def save(body: dict) -> dict:
         if target.exists():
             target.unlink()
         return {"status": "todo"}
+    jf, y = key.split("||", 1)
     if body.get("action") == "checked":
-        rows, status = original, "checked"
+        rows, status, year_new = original, "checked", y
     else:
         rows = check_rows(body.get("rows"))
-        status = "checked" if same_rows(rows, original) else "edited"
-    jf, y = key.split("||", 1)
-    wf.write_json(target, {"key": key, "json_file": jf, "year": y, "source_csv": str(p), "status": status,
+        year_new = check_year(body.get("year"))
+        status = "checked" if same_rows(rows, original) and year_new == y else "edited"
+    wf.write_json(target, {"key": key, "json_file": jf, "year": y, "year_new": year_new, "source_csv": str(p), "status": status,
                            "rows": rows, "original_rows": original, "note": str(body.get("note") or "").strip() or None,
                            "saved_at": wf.now()})
     return {"status": status}
@@ -283,6 +297,7 @@ def export(body: dict) -> dict:
         by_hid = {str(r["hierarchy_id"]): {k: wf.clean(v) for k, v in r.items()} for r in sub.to_dict("records")}
         labels = {r["hierarchy_id"]: r["label_verbatim"] for r in e["rows"]}
         template = {k: wf.clean(v) for k, v in sub.iloc[0].to_dict().items()}
+        year_new = str(e.get("year_new") or e["year"] or "")
         base_order = float(sub["_order"].min())
         origin_before = "/".join(sorted(set(sub["update_origin"].dropna()))) if "update_origin" in sub else ""
         round_before = "/".join(sorted(set(sub["source_round"].dropna()))) if "source_round" in sub else ""
@@ -291,6 +306,13 @@ def export(body: dict) -> dict:
             row = dict(old if old else template)
             row.update(fs.item_fields(r["hierarchy_id"], labels))
             row.update(hierarchy_id=r["hierarchy_id"], label_verbatim=r["label_verbatim"] or None, value=r["value"] or None)
+            # the same report-level fields as a Human Review (Round 3) row: the year is the reviewer's, so the
+            # run's own year-selection fields no longer describe it
+            row.update({c: None for c in fs.SELECTION_COLUMNS if c in cols})
+            row[yc] = year_new or None
+            if year_new != str(e["year"] or ""):
+                row["actual_column_label"] = year_new
+            row.update(table_found="True", actual_column_validation_status="human_review", manual_review_required="No")
             if "update_origin" in cols:
                 row["update_origin"] = "new"
             # the values are now a person's reading of the table: a Round 3 (human review) row
@@ -307,27 +329,42 @@ def export(body: dict) -> dict:
             new_parts.append(row)
             ov, nv = (old or {}).get("value"), r["value"] or None
             if old is None or str(ov or "").strip() != str(nv or "").strip() or str(old.get("label_verbatim") or "").strip() != str(r["label_verbatim"] or "").strip():
-                log.append({"json_file": e["json_file"], yc: e["year"], "hierarchy_id": r["hierarchy_id"],
+                log.append({"json_file": e["json_file"], yc: year_new, "year_before": e["year"], "hierarchy_id": r["hierarchy_id"],
                             "label_verbatim": r["label_verbatim"], "old_value": ov, "new_value": nv,
                             "change": "added" if old is None else "edited", "update_origin_before": origin_before,
                             "source_round_before": round_before})
+        if year_new != str(e["year"] or "") and not any(x["json_file"] == e["json_file"] and x.get("year_before") == e["year"] for x in log):
+            log.append({"json_file": e["json_file"], yc: year_new, "year_before": e["year"], "hierarchy_id": None, "label_verbatim": None,
+                        "old_value": None, "new_value": None, "change": "year", "update_origin_before": origin_before,
+                        "source_round_before": round_before})
         kept = {r["hierarchy_id"] for r in e["rows"]}
         for hid, old in by_hid.items():
             if hid not in kept:
-                log.append({"json_file": e["json_file"], yc: e["year"], "hierarchy_id": hid, "label_verbatim": old.get("label_verbatim"),
+                log.append({"json_file": e["json_file"], yc: year_new, "year_before": e["year"], "hierarchy_id": hid, "label_verbatim": old.get("label_verbatim"),
                             "old_value": old.get("value"), "new_value": None, "change": "removed", "update_origin_before": origin_before,
                             "source_round_before": round_before})
         drop_idx.extend(sub.index)
     result = df.drop(index=drop_idx)
     if new_parts:
         result = pd.concat([result, pd.DataFrame(new_parts)], ignore_index=True)
-    result = result.sort_values("_order", kind="stable")[cols]
-    result.to_csv(out, index=False, encoding="utf-8-sig")
+    result = result.sort_values("_order", kind="stable")[cols].reset_index(drop=True)
+    # the unified layout of the panel database (final_schema): PANEL_COLUMNS for a file with "year" (after Gap
+    # Fill), FINAL_COLUMNS for one with last_actual_year (pre gap fill); country names as in code/countries.csv
+    final = wf.as_final(result)
+    if yc == "year":
+        final = fs.to_panel(final)
+    if "country" in final.columns:
+        final["country"] = core.unify_countries(final)
+    problems = fs.check_final(final)
+    dropped_cols = [c for c in cols if c not in final.columns]
+    final.to_csv(out, index=False, encoding="utf-8-sig")
     log_path = out.with_name(out.stem + "_changes.csv")
-    pd.DataFrame(log, columns=["json_file", yc, "hierarchy_id", "label_verbatim", "old_value", "new_value", "change",
+    pd.DataFrame(log, columns=["json_file", yc, "year_before", "hierarchy_id", "label_verbatim", "old_value", "new_value", "change",
                                "update_origin_before", "source_round_before"]).to_csv(log_path, index=False, encoding="utf-8-sig")
-    info = {"file": str(out), "changes_file": str(log_path), "rows_in": int(len(df)), "rows_out": int(len(result)),
-            "report_years_changed": len({(r["json_file"], r[yc]) for r in log}), "values_changed": len(log),
+    info = {"file": str(out), "changes_file": str(log_path), "rows_in": int(len(df)), "rows_out": int(len(final)),
+            "layout": "PANEL_COLUMNS (year)" if yc == "year" else "FINAL_COLUMNS (last_actual_year)",
+            "n_columns": int(len(final.columns)), "columns_dropped": dropped_cols, "problems": problems,
+            "report_years_changed": len({(r["json_file"], r["year_before"]) for r in log}), "values_changed": len(log),
             "rows_set_to_new": int(len(new_parts)) if "update_origin" in cols else 0, "exported_at": wf.now(),
             "source_csv": str(p)}
     wf.write_json(state_dir(p) / "exports" / f"{wf.stamp_now()}.json", info)
