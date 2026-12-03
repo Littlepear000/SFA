@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  if (new URLSearchParams(location.search).get("embed")) document.body.classList.add("embedded");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtN = (n) => (n == null ? "" : Number(n).toLocaleString("en-US"));
   const stemDate = (pdf) => { const m = /_(\d{4}-\d{2}-\d{2})/.exec(pdf || ""); return m ? m[1] : ""; };

@@ -78,11 +78,15 @@
   }
   function route() {
     const r = parseHash();
-    if (["workflow", "data", "panel", "coverage"].indexOf(r.main) < 0) r.main = "workflow";
-    ["workflow", "data", "panel", "coverage"].forEach((m) => { $("sec-" + m).hidden = m !== r.main; });
+    if (["workflow", "data", "panel", "coverage", "evreview"].indexOf(r.main) < 0) r.main = "workflow";
+    ["workflow", "data", "panel", "coverage", "evreview"].forEach((m) => { $("sec-" + m).hidden = m !== r.main; });
     // the review, human review and gap pages use the full width of the window
-    document.querySelector("main.page").classList.toggle("wide", r.main === "data" || (r.main === "workflow" && ["review", "hr", "gap", "round1", "round2"].indexOf(r.rest[0] || store("wf_step")) >= 0));
+    document.querySelector("main.page").classList.toggle("wide", r.main === "data" || r.main === "evreview" || (r.main === "workflow" && ["review", "hr", "gap", "round1", "round2"].indexOf(r.rest[0] || store("wf_step")) >= 0));
     document.querySelectorAll("[data-main]").forEach((a) => a.setAttribute("aria-current", String(a.dataset.main === r.main ? "page" : "false")));
+    if (r.main === "evreview") {  // the empty-value review page (static/empty_review.html), loaded once
+      if (!$("ev-frame").getAttribute("src")) $("ev-frame").setAttribute("src", "/empty_review.html?embed=1");
+      return;
+    }
     if (r.main === "coverage") { window.Coverage.showTab(r.rest[0] || window.Coverage.current()); return; }
     if (r.main === "panel") { renderPanel(r.rest[0]); return; }
     if (r.main === "data") { renderArchive(); return; }

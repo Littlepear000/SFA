@@ -22,6 +22,7 @@
     <a class="tab" href="#data" data-main="data">Intermediate data</a>
     <a class="tab" href="#panel" data-main="panel">Panel database</a>
     <a class="tab" href="#coverage" data-main="coverage">Coverage</a>
+    <a class="tab tab-review" href="#evreview" data-main="evreview" title="Fill in line items whose value is empty or not a number (temporary)">Empty-value review</a>
   </nav>
   <button class="job-pill" id="job-pill" type="button" hidden aria-live="polite"></button>
 </header>
@@ -55,6 +56,12 @@
   </section>
 
   <!-- ================================================================== COVERAGE -->
+  <!-- ================================================================== EMPTY-VALUE REVIEW (temporary) -->
+  <!-- static/empty_review.html, shown inside the app; it can still be opened on its own at /empty_review.html -->
+  <section id="sec-evreview" class="section" hidden>
+    <iframe id="ev-frame" class="ev-frame" title="Empty-value review"></iframe>
+  </section>
+
   <section id="sec-coverage" class="section" hidden>
     <div class="subbar">
       <nav class="subtabs" role="tablist" aria-label="Coverage">

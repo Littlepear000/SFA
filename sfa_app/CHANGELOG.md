@@ -2,6 +2,10 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.11.1 — 2026-12-03
+
+- **Changed**: the Empty-value review is a tab of the app again (**Empty-value review**, last in the top bar, in its own colour); the page opens inside the app. `/empty_review.html` still works on its own.
+
 ## 0.11.0 — 2026-12-03
 
 - **Added**: Empty-value review, **working on it together**: an *Answers folder* on the page (empty = this computer; or a folder shared with colleagues, e.g. OneDrive / Teams). One CSV's answers are found by the file's content, not its name or path, so copies of the same CSV on different computers share them. *Your name* is saved with each answer and shown in the list. *My part* splits the list by the first letter of the country name at the letter that makes the two parts most even (it can be moved). *Refresh* shows what others saved. Two different answers for one report-year are flagged ("Two answers" filter), saving over someone else's answer asks first, and Export asks before using the latest of two answers. *Copy my answers from this computer* moves answers saved locally into the shared folder.

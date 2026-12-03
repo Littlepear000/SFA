@@ -246,3 +246,9 @@ td.clip{ max-width:16rem; overflow:hidden; text-overflow:ellipsis; }
 .b-dr{ background:var(--danger); }
 #hr-group{ width:100%; }
 .gbadge.st-badge-dropped{ background:var(--bad-soft); color:var(--danger); }
+
+/* the Empty-value review tab (temporary tool): its own colour, and its page fills the window */
+.tab.tab-review{ background:#fff1dc; color:#8a4b00; margin-left:6px; }
+.tab.tab-review:hover{ background:#ffe6c2; }
+.tab.tab-review[aria-current="page"]{ background:#ffd9a3; color:#6b3a00; box-shadow:inset 0 -2px 0 #e08a00; }
+.ev-frame{ display:block; width:100%; height:calc(100vh - 96px); border:0; border-radius:10px; background:var(--bg, #f6f6f4); }
