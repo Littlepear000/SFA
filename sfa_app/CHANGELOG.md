@@ -2,6 +2,10 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.11.2 — 2026-12-10
+
+- **Changed**: Gap Fill: after *Fill the gaps (API)* (or a dry run / rebuild) the job's progress card shows right under the buttons of step 2, the button turns off while it runs, and the map refreshes every few seconds at once (before, the card was only in the "Find the gaps" box and the page changed only when the job ended).
+
 ## 0.11.1 — 2026-12-03
 
 - **Changed**: the Empty-value review is a tab of the app again (**Empty-value review**, last in the top bar, in its own colour); the page opens inside the app. `/empty_review.html` still works on its own.

@@ -993,7 +993,8 @@
           <div class="inline"><button class="btn" id="gf-dry">Dry run (no API)</button><button class="btn primary" id="gf-fill" ${running ? "disabled" : ""}>▶ Fill the gaps (API)</button>
             <button class="btn" id="gf-collect" title="Rebuild the result files from the answers already saved, without calling the API">Rebuild results</button></div>
           <label class="check small-txt"><input type="checkbox" id="gf-reuse" checked> Reuse the answers saved by earlier gap fill runs (a report already asked about a year is not asked again)</label>
-          <div class="muted small-txt">A stopped run picks up where it left off. The map turns green as the gaps fill.</div></div>
+          <div class="muted small-txt">A stopped run picks up where it left off. The map turns green as the gaps fill.</div>
+          <div data-job-slot="gap"></div></div>
         <div class="gstep"><b>3 · Write the gap-filled panel</b>
           <div class="muted small-txt"><code>${esc(rec.input || "")}</code> + ${fmtN(d.rows_ready)} gap fill rows (${fmtN(filled)} country-years; same columns, <code>source_round = gapfill</code>). The written panel has <code>year</code> in place of <code>last_actual_year</code> (a Round 1-3 row's year = its last actual year) → <code>panel_gapfill_${esc(d.stamp)}.csv</code> in the output folder.</div>
           <div class="inline"><button class="btn primary" id="gf-append" ${d.rows_ready ? "" : "disabled"}>Write to the output folder</button>
@@ -1016,7 +1017,9 @@
     const fill = (mode) => {
       const body = { stamp: d.stamp, mode, limit: $("gf-limit").value || null, countries: $("gf-countries").value.trim() || null, reuse_answers: $("gf-reuse").checked };
       if (mode === "fill" && !confirm("Start reading the gap years with the API?")) return;
-      api("run/gap_fill", body).then(() => { toast("Started."); pollJob(); }).catch((e) => toast(e.message));
+      // once the job runs, paint the page again: the button turns off, the job card shows its progress here
+      // and the map refreshes every few seconds
+      api("run/gap_fill", body).then(() => { toast("Started."); return pollJob(); }).then(() => loadGap(d.stamp)).catch((e) => toast(e.message));
     };
     $("gf-dry").addEventListener("click", () => fill("dry_run"));
     $("gf-fill").addEventListener("click", () => fill("fill"));
@@ -1026,6 +1029,7 @@
       api("gap/write", { stamp: d.stamp, overwrite: !!($("gf-over") && $("gf-over").checked) }).then((r) => { toast(`Written ${r.file}: ${fmtN(r.total.rows)} rows.`); loadOverview(); loadGap(d.stamp); }).catch((e) => toast(e.message));
     });
     drawGapMap();
+    document.querySelectorAll("#gap-body [data-job-slot]").forEach((slot) => paintJobSlot(slot, W.job));
     clearTimeout(paintGap._t);
     if (running) paintGap._t = setTimeout(() => { if (W.view === "gap" && W.gap && W.gap.stamp === d.stamp) loadGap(d.stamp); }, 4000);
   }
