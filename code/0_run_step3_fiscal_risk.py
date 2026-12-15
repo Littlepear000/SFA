@@ -46,8 +46,8 @@ from pathlib import Path
 # =============================================================== CONFIG
 BASE_DIR = Path(r"C:\Users\xli7\OneDrive - International Monetary Fund (PRD)\Shelley_My Projects\SFA")
 
-START_YEAR = 2023      # publication years of the reports to run, inclusive (any range, e.g. 2008 - 2012)
-END_YEAR = 2023
+START_YEAR = 1999      # publication years of the reports to run, inclusive (any range, e.g. 2008 - 2012)
+END_YEAR = 2019
 RUN_DATE = datetime.now().strftime("%Y%m%d")  # or set by hand, e.g. "20261202"; goes into the run folder names
 N_RUNS = 2             # how many independent runs
 FIRST_RUN_NO = 1       # number of the first run (folders are named run1, run2, ...)
@@ -61,7 +61,7 @@ OUTPUT_DIR = BASE_DIR / "output" / "step3_fiscal_risk"
 # None = the package's own setting in config/config.py (MODEL = "gpt-6-luna", MAX_WORKERS = 1); a MODEL
 # line in .env replaces the model, as in the package.
 MODEL = None
-MAX_WORKERS = None
+MAX_WORKERS = 4
 # ==============================================================================
 
 PACKAGE = "step3_fiscal_risk_extraction"
