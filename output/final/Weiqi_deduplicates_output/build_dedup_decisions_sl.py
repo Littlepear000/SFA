@@ -45,7 +45,7 @@ OUT = HERE / "dedup_decisions_sl.xlsx"
 SUPPLEMENT_DAYS = 400       # a supplement counts as the same report as its counterpart when issued at most this long before it
 
 VALUES_FROM = ["kept", "dropped", "both", "manual"]
-NAME_FROM = ["dropped", "kept", "other"]
+NAME_FROM = ["dropped", "kept", "other", "both"]
 
 
 def clean(v):
@@ -98,13 +98,9 @@ for b in by_pdf.to_dict("records"):
     if verdict.startswith("DROP"):
         values_from, name_from = "kept", "kept"
     elif verdict.startswith("KEEP"):
-        values_from = "both"
-        if same_report and cp == kpdf:
-            name_from = "kept"
-        elif same_report:
-            name_from, final = "other", cp
-        else:
-            name_from = "dropped"
+        values_from, name_from = "both", "both"     # both reports stay, each under its own name ...
+        if same_report:
+            final = cp                              # ... except the dropped one, which takes the earlier report's name
     if not cp:
         why = "no counterpart"
     elif same_report:
@@ -173,25 +169,32 @@ notes = [
     ("   dropped   the dropped_pdf's values; the kept_pdf's rows go out", False),
     ("   both      both stay (they are different reports, or different years)", False),
     ("   manual    the values you type in sheet review_values (final_value), for final_year; both PDFs' rows go out", False),
-    ("name_from: which PDF name the values that stay go under", False),
+    ("name_from: which PDF name the values that stay go under (with values_from = both: every set that stays)", False),
     ("   dropped   the dropped_pdf's name", False),
     ("   kept      the kept_pdf's name", False),
     ("   other     the name you type in final_pdf_name (e.g. the counterpart_pdf)", False),
+    ("   both      only with values_from = both: each set keeps its own name; if final_pdf_name is filled in, the "
+     "dropped_pdf's set takes that name instead (the kept_pdf's set always keeps its own)", False),
+    ("Two sets that stay under one name must be for different years (else the same line item would be there twice): "
+     "the script checks it.", False),
     ("", False),
     ("Your cases", True),
     ("   original name + original values  -> values_from = kept,    name_from = kept", False),
     ("   new name + new values            -> values_from = dropped, name_from = dropped", False),
     ("   new values under the original name -> values_from = dropped, name_from = kept", False),
     ("   original values under the new name -> values_from = kept,    name_from = dropped", False),
-    ("   both reports stay                -> values_from = both,    name_from = dropped (or kept / other if the dropped "
-     "PDF is the same report as that one)", False),
+    ("   both stay, each under its own name -> values_from = both,  name_from = both", False),
+    ("   both stay, both under one name   -> values_from = both,    name_from = dropped / kept / other", False),
+    ("   both stay, the dropped one renamed (e.g. to its counterpart_pdf) -> values_from = both, name_from = both, "
+     "final_pdf_name = that name", False),
     ("   corrected values                 -> values_from = manual,  name_from = the name to use, final_year, and final_value "
      "in review_values (a line left empty is left out)", False),
     ("", False),
     ("Prefilled", True),
     ("Yellow = to fill in (REVIEW and DECIDE rows); light yellow = prefilled, change if needed. DROP rows: kept / kept "
-     "(the dropped PDF just goes). KEEP rows: both, with the name by the rule 'the same report as an earlier one takes "
-     "its name' (column same_report says what was decided and why).", False),
+     "(the dropped PDF just goes). KEEP rows: both / both; when the dropped PDF is the same report as an earlier one, "
+     "final_pdf_name = that report's name (the rule 'the same report takes the earlier name'; column same_report says "
+     "why).", False),
     ("Columns for context only: counterpart_pdf (the report Weiqi matched it to), same_report, also_in_kept_same_year "
      "(other kept reports for the same country and year, which this file does not change).", False),
     ("", False),

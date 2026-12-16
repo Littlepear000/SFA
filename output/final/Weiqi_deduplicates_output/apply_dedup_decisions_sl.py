@@ -10,10 +10,12 @@ Input
     DECISIONS_XLSX    dedup_decisions_sl.xlsx, filled in (made by build_dedup_decisions_sl.py)
 
 One row per dropped_pdf, compared with its kept_pdf (as in Weiqi's check). The name N = the dropped_pdf's name
-(name_from = dropped), the kept_pdf's (kept) or final_pdf_name (other).
+(name_from = dropped), the kept_pdf's (kept) or final_pdf_name (other); with values_from = both it applies to both
+sets. name_from = both (only with values_from = both): each set keeps its own name, except that the dropped_pdf's set
+takes final_pdf_name when that is filled in.
     values_from = kept      the dropped_pdf's rows go out; the kept_pdf's rows stay (under N)
                 = dropped   the kept_pdf's rows go out; the dropped_pdf's rows stay (under N)
-                = both      both stay; the dropped_pdf's rows under N, the kept_pdf's as they are
+                = both      both stay, under N (or each under its own name: name_from = both)
                 = manual    both go out; the values typed in review_values (final_value) go in, under N, for final_year
 Rows that end up under another PDF name ("renamed") take json_file, pdf_file_name and that report's own facts
 (country, publication date, consultation type, title, report number) when that report is in the panel. Every
@@ -59,7 +61,7 @@ EXCLUDED_DIR = BASE / "staff_reports_excluded_dedup_sl"              # outside s
 # ==============================================================================
 
 VALUES_FROM = {"kept", "dropped", "both", "manual"}
-NAME_FROM = {"dropped", "kept", "other"}
+NAME_FROM = {"dropped", "kept", "other", "both"}
 REPORT_FACTS = ["country", "publication_date", "consultation_type", "report_title", "country_report_number"]
 NOTE = "Extra Batch 2 de-duplication"
 STAMP = datetime.now().strftime("%Y-%m-%d")
@@ -126,7 +128,11 @@ for d in dec.to_dict("records"):
         problems.append(f"{dpdf}: not in the panel")
     if kpdf and kpdf not in pdfs:
         problems.append(f"{dpdf}: its kept_pdf {kpdf} is not in the panel")
-    name = {"dropped": dpdf, "kept": kpdf, "other": clean(d.get("final_pdf_name"))}[nf]
+    if nf == "both" and vf != "both":
+        problems.append(f"{dpdf}: name_from = both goes only with values_from = both")
+        continue
+    name = {"dropped": dpdf, "kept": kpdf, "other": clean(d.get("final_pdf_name")),
+            "both": clean(d.get("final_pdf_name")) or dpdf}[nf]   # both: the name of the dropped_pdf's set
     if not name and not (vf == "kept" and not kpdf):
         problems.append(f"{dpdf}: name_from = {nf}, but " + ("there is no kept_pdf" if nf == "kept" else "final_pdf_name is empty"))
     if vf == "manual":
@@ -149,8 +155,14 @@ for d in dec.to_dict("records"):
             parent = ".".join(h.split(".")[:-1])
             if parent and parent not in hids:
                 problems.append(f"{dpdf}: {h} has a value but its parent {parent} has none")
+    if vf == "both" and nf != "both" and kpdf:  # two sets under one name: only for different years
+        yd = set(panel.loc[panel["pdf_file_name"] == dpdf, "last_actual_year"].dropna())
+        yk = set(panel.loc[panel["pdf_file_name"] == kpdf, "last_actual_year"].dropna())
+        if yd & yk:
+            problems.append(f"{dpdf}: both sets would go under {name} for the same year {sorted(yd & yk)}; "
+                            "use name_from = both, or keep one set (values_from = kept / dropped)")
     # a kept_pdf may be removed or renamed by one decision only
-    if kpdf and (vf in ("dropped", "manual") or (vf == "kept" and name and name != kpdf)):
+    if kpdf and (vf in ("dropped", "manual") or (vf in ("kept", "both") and nf != "both" and name and name != kpdf)):
         touched.setdefault(kpdf, []).append(dpdf)
     plans.append({**d, "vf": vf, "nf": nf, "name": name, "kpdf": kpdf})
 for k, ds in touched.items():
@@ -212,6 +224,8 @@ for d in plans:
         move_in(D, d, name, why)
     elif vf == "both":
         move_in(D, d, name, why)
+        if d["nf"] != "both":
+            move_in(K, d, name, why)
     else:  # manual
         out_idx.update(D.index)
         out_idx.update(K.index)
