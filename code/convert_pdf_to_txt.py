@@ -6,6 +6,9 @@ import pdfplumber
 # ========== EDIT THESE TWO PATHS ==========
 PDF_FOLDER = r"Q:\DATA\FP\Staff Working Files\Whan\SFA\staff_reports\batch2_from_elib\pdfs"
 TXT_FOLDER = r"Q:\DATA\FP\Staff Working Files\Whan\SFA\staff_reports\batch2_from_elib\extracted_text"
+# True: delete the TXT files that have no matching PDF (permanently, not to the recycle bin).
+# False: only list them.
+DELETE_EXTRA_TXT = False
 # ==========================================
 
 def list_files(folder, suffix):
@@ -53,14 +56,26 @@ def main():
     print(f"  PDF without a TXT: {len(missing)}")
     print(f"  TXT without a PDF: {len(extra)}")
 
+    deleted, not_deleted = [], []
     if extra:
-        print(f"\nTXT files with no matching PDF ({len(extra)}), not changed:")
+        print(f"\nTXT files with no matching PDF ({len(extra)})"
+              + (", deleting:" if DELETE_EXTRA_TXT else ", not changed (DELETE_EXTRA_TXT = False):"))
         for t in extra:
-            print(f"  - {t.name}")
+            if not DELETE_EXTRA_TXT:
+                print(f"  - {t.name}")
+                continue
+            try:
+                t.unlink()
+                deleted.append(t.name)
+                print(f"  - {t.name}  deleted")
+            except OSError as e:
+                not_deleted.append((t.name, str(e)))
+                print(f"  - {t.name}  NOT deleted: {e}")
 
     if not missing:
         print("\nEvery PDF already has a matching TXT. Nothing to convert.")
-        return {"converted": [], "failed": [], "txt_without_pdf": [t.name for t in extra]}
+        return {"converted": [], "failed": [], "txt_without_pdf": [t.name for t in extra],
+                "deleted": deleted, "not_deleted": not_deleted}
 
     print(f"\nPDFs without a matching TXT ({len(missing)}):")
     for p in missing:
@@ -89,11 +104,13 @@ def main():
     print(f"\nDone: {len(missing) - len(failed)} converted, {len(failed)} failed.")
     for name, reason in failed:
         print(f"  - {name}: {reason}")
-    if extra:
-        print(f"Reminder: {len(extra)} TXT file(s) have no matching PDF (listed above).")
+    if extra and DELETE_EXTRA_TXT:
+        print(f"TXT files without a PDF: {len(deleted)} deleted, {len(not_deleted)} could not be deleted (listed above).")
+    elif extra:
+        print(f"Reminder: {len(extra)} TXT file(s) have no matching PDF (listed above; DELETE_EXTRA_TXT = False).")
     failed_names = {name for name, _ in failed}
     return {"converted": [p.name for p in missing if p.name not in failed_names], "failed": failed,
-            "txt_without_pdf": [t.name for t in extra]}
+            "txt_without_pdf": [t.name for t in extra], "deleted": deleted, "not_deleted": not_deleted}
 
 
 if __name__ == "__main__":
