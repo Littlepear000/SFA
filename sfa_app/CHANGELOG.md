@@ -2,6 +2,10 @@
 
 The app's version is the first heading below. Each release is tagged in git as `app-v<version>`.
 
+## 0.11.3 — 2026-12-18
+
+- **Changed**: Gap Fill: the confirmation of *Fill the gaps (API)* says what it does: how many gap years are already filled (skipped) and how many are read again, including those that had an API error. (The old text, "Start reading the gap years with the API?", could be read as finding the gaps again; it never did.)
+
 ## 0.11.2 — 2026-12-10
 
 - **Changed**: Gap Fill: after *Fill the gaps (API)* (or a dry run / rebuild) the job's progress card shows right under the buttons of step 2, the button turns off while it runs, and the map refreshes every few seconds at once (before, the card was only in the "Find the gaps" box and the page changed only when the job ended).

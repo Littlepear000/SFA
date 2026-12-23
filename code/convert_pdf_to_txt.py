@@ -44,13 +44,23 @@ def main():
 
     pdfs = list_files(pdf_dir, ".pdf")
     txts = list_files(txt_dir, ".txt")
-    done = {name_key(t) for t in txts}
-    missing = [p for p in pdfs if name_key(p) not in done]
+    pdf_keys = {name_key(p) for p in pdfs}
+    txt_keys = {name_key(t) for t in txts}
+    missing = [p for p in pdfs if name_key(p) not in txt_keys]   # PDF without a TXT: converted below
+    extra = [t for t in txts if name_key(t) not in pdf_keys]     # TXT without a PDF: listed only
 
     print(f"Found {len(pdfs)} PDF file(s) and {len(txts)} TXT file(s).")
+    print(f"  PDF without a TXT: {len(missing)}")
+    print(f"  TXT without a PDF: {len(extra)}")
+
+    if extra:
+        print(f"\nTXT files with no matching PDF ({len(extra)}), not changed:")
+        for t in extra:
+            print(f"  - {t.name}")
+
     if not missing:
-        print("Every PDF already has a matching TXT. Nothing to convert.")
-        return
+        print("\nEvery PDF already has a matching TXT. Nothing to convert.")
+        return {"converted": [], "failed": [], "txt_without_pdf": [t.name for t in extra]}
 
     print(f"\nPDFs without a matching TXT ({len(missing)}):")
     for p in missing:
@@ -79,7 +89,12 @@ def main():
     print(f"\nDone: {len(missing) - len(failed)} converted, {len(failed)} failed.")
     for name, reason in failed:
         print(f"  - {name}: {reason}")
+    if extra:
+        print(f"Reminder: {len(extra)} TXT file(s) have no matching PDF (listed above).")
+    failed_names = {name for name, _ in failed}
+    return {"converted": [p.name for p in missing if p.name not in failed_names], "failed": failed,
+            "txt_without_pdf": [t.name for t in extra]}
 
 
-if __name__ == "main":
+if __name__ == "__main__":
     main()

@@ -1016,7 +1016,11 @@
     $("gm-q").addEventListener("input", () => { G.q = $("gm-q").value.trim().toLowerCase(); drawGapMap(); });
     const fill = (mode) => {
       const body = { stamp: d.stamp, mode, limit: $("gf-limit").value || null, countries: $("gf-countries").value.trim() || null, reuse_answers: $("gf-reuse").checked };
-      if (mode === "fill" && !confirm("Start reading the gap years with the API?")) return;
+      // the gaps themselves are not looked for again (that is step 1, no API): this reads values for the gap years
+      // that are still open; filled ones are skipped, API errors are tried again
+      if (mode === "fill" && !confirm(filled
+        ? `Read the gap years that are still open with the API?\n\n${fmtN(filled)} already filled are skipped; ${fmtN(gapsTotal - filled)} are tried (${fmtN(c.e || 0)} of them had an API error last time). The gaps are not looked for again.`
+        : `Read the ${fmtN(gapsTotal)} gap years with the API?`)) return;
       // once the job runs, paint the page again: the button turns off, the job card shows its progress here
       // and the map refreshes every few seconds
       api("run/gap_fill", body).then(() => { toast("Started."); return pollJob(); }).then(() => loadGap(d.stamp)).catch((e) => toast(e.message));
